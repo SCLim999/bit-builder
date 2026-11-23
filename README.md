@@ -187,6 +187,23 @@ The maps are ASCII art in `js/firewall-levels.js` (legend at the top), and
 be collected in an order that opens the way to the terminal — and that every
 kind of monster has a real namesake in the timeline.
 
+## Art styles
+
+The **Style** button (or **V** during play, or the chips on the title and pause
+screens) redraws the same game six ways:
+
+| Style | What changes |
+|---|---|
+| Classic pixel | the original chunky 320×200 pixels |
+| LEGO-style bricks | the view rebuilt every frame from 80×50 little plastic bricks with studs, matched to a brick colour palette |
+| CGI motion | smooth filtering, motion blur that grows as you turn, a soft bloom, colour grading and a vignette |
+| PS2 era | soft bilinear output, coloured distance fog, 15-bit colour with ordered dithering, and interlaced scanlines |
+| Comic book | posterised flat colours, black ink outlines, a halftone print texture and *POW!* words on kills and hits |
+| 3D glasses (red/cyan) | real stereo 3D: the scene is drawn from two eyes and combined as an anaglyph for red-cyan glasses |
+
+The choice is remembered in the browser. All six run in the same budget on a
+laptop (the LEGO style is the heaviest at about 8 ms a frame).
+
 ## Phones and tablets (Android)
 
 On a touch screen the game switches to touch controls by itself:

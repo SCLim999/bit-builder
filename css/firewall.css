@@ -222,3 +222,11 @@ body.fs .fw-stage .overlay { inset: 0; }
   .fw-stage .overlay-card h2 { font-size: 21px; }
   .fw-stage .overlay-card p { font-size: 14px; }
 }
+
+/* art styles: chips on the menu and pause screens, cards in the dialog */
+.fw-style-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 4px auto 14px; max-width: 520px; }
+.fw-chip { font-size: 12.5px; padding: 5px 10px; border-radius: 99px; }
+.fw-chip.on { border-color: var(--amber); color: var(--amber); }
+.fw-style-list { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.fw-style-card .best { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.fw-style-card.on { border-color: var(--amber); }

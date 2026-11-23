@@ -19,12 +19,12 @@ const STR = {
     help: "How to play", close: "Close",
     touchKeys: "Left stick: move \u00b7 drag the view: turn \u00b7 \u2736 fire \u00b7 E open / use \u00b7 \u21bb weapon \u00b7 \u25a6 map \u00b7 \u275a\u275a pause",
     rotate: "Turn your phone sideways for a bigger view", pausedTouch: "Tap Resume to carry on.",
-    keys: "Click the view to aim with the mouse · WASD / arrows move · Shift run · click, Space or Ctrl fire · E open / use · 1–3 or Q switch weapon · M map · P / Esc pause",
+    keys: "Click the view to aim with the mouse · WASD / arrows move · Shift run · click, Space or Ctrl fire · E open / use · 1\u20133 or Q switch weapon \u00b7 V art style \u00b7 M map · P / Esc pause",
     foot: "Part of Bit Builder — built for PPS2114. Keyboard and mouse, or touch.",
     disclaimerTitle: "Disclaimer.",
     disclaimer: "Firewall 3D is an educational game. It contains no real malware and no harmful code: every \u201cvirus\u201d in it is a drawing. " +
       "The malware names and notes describe real historical incidents, summarised for teaching from public sources such as Wikipedia\u2019s \u201cTimeline of computer viruses and worms\u201d, and may simplify events. " +
-      "Product and company names mentioned (such as Microsoft Word, Apple II, Sony BMG and Siemens) are trademarks of their owners; this project is not affiliated with or endorsed by them. " +
+      "Product and company names mentioned (such as Microsoft Word, Apple II, Sony BMG, Siemens, LEGO and PlayStation 2) are trademarks of their owners; this project is not affiliated with or endorsed by them. " +
       "Provided as is, without warranty. Never download or run real malware.",
     menuTitle: "Firewall 3D",
     menuText: "Malware has breached the network. You are the security software. Scan it, filter it, quarantine it — and reach the reboot terminal.",
@@ -62,6 +62,15 @@ const STR = {
     up_sig: "Signature update|+25% damage with every weapon.", up_clock: "Overclock|Fire 15% faster.",
     up_ammo: "Ammo cache|+20 signatures and +80 cells.", up_backup: "Backup drive|Ransomware and wipers can\u2019t touch your files.",
     musicOn: "Music: on", musicOff: "Music: off",
+    styleBtn: "Style: {s}", styleTitle: "Art style", styleSub: "The same game, drawn six ways. Press V during play to switch.",
+    styleNow: "Art style: {s}",
+    st_classic: "Classic pixel|The original chunky 320\u00d7200 pixels of the early-90s shooters.",
+    st_lego: "LEGO-style bricks|The whole view built from little plastic bricks, studs and all.",
+    st_cgi: "CGI motion|Smooth filtering, motion blur when you turn, a soft glow and a cinematic vignette.",
+    st_ps2: "PS2 era|Soft bilinear textures, coloured distance fog, 16-bit colour dithering and interlaced scanlines.",
+    st_comic: "Comic book|Flat inked colours, black outlines, halftone print dots and POW! sound effects.",
+    st_anaglyph: "3D glasses (red/cyan)|Real stereo 3D: put on red-cyan glasses and the corridors open up in depth.",
+    comicHit: ["ZAP!", "POW!", "BOOM!", "KRAK!", "WHAM!", "ZOT!"], comicHurt: ["OUCH!", "ARGH!", "OOF!"],
     gmFooter: "Game master", gmTitle: "Game master login",
     gmText: "Enter the game master password. In GM mode you are invincible, and stars, best times and endless-mode records are not saved.",
     gmPass: "Password", gmLogin: "Log in", gmCancel: "Cancel", gmWrong: "Wrong password.",
@@ -128,11 +137,11 @@ const STR = {
     help: "玩法说明", close: "关闭",
     touchKeys: "左侧摇杆：移动 · 拖动画面：转向 · ✶ 射击 · E 开门 / 使用 · ↻ 切换武器 · ▦ 地图 · ❚❚ 暂停",
     rotate: "把手机横过来，画面更大", pausedTouch: "点击“继续”接着玩。",
-    keys: "点击画面后用鼠标瞄准 · WASD / 方向键移动 · Shift 奔跑 · 点击、空格或 Ctrl 射击 · E 开门 / 使用 · 1–3 或 Q 切换武器 · M 地图 · P / Esc 暂停",
+    keys: "点击画面后用鼠标瞄准 · WASD / 方向键移动 · Shift 奔跑 · 点击、空格或 Ctrl 射击 · E 开门 / 使用 · 1–3 或 Q 切换武器 · V 切换画风 · M 地图 · P / Esc 暂停",
     disclaimerTitle: "免责声明：",
     disclaimer: "《防火墙 3D》是一款教育游戏。它不包含任何真实的恶意软件或有害代码：游戏里的每一个“病毒”都只是一幅画。" +
       "游戏中的恶意软件名称和说明描述的是真实的历史事件，根据维基百科《Timeline of computer viruses and worms》等公开资料整理用于教学，可能对事件有所简化。" +
-      "文中提到的产品和公司名称（如 Microsoft Word、Apple II、Sony BMG 和西门子）是其各自所有者的商标；本项目与它们没有任何关联，也未获得它们的认可。" +
+      "文中提到的产品和公司名称（如 Microsoft Word、Apple II、Sony BMG、西门子、LEGO 和 PlayStation 2）是其各自所有者的商标；本项目与它们没有任何关联，也未获得它们的认可。" +
       "本软件按“现状”提供，不作任何保证。切勿下载或运行真实的恶意软件。",
     foot: "属于 Bit Builder —— 为 PPS2114 制作。支持键盘鼠标或触屏。",
     menuTitle: "防火墙 3D",
@@ -171,6 +180,15 @@ const STR = {
     up_sig: "特征码更新|所有武器伤害 +25%。", up_clock: "超频|射速提高 15%。",
     up_ammo: "弹药补给|特征码 +20，能量电池 +80。", up_backup: "备份硬盘|勒索软件和擦除器碰不到你的文件。",
     musicOn: "音乐：开", musicOff: "音乐：关",
+    styleBtn: "画风：{s}", styleTitle: "画风", styleSub: "同一个游戏，六种画法。游戏中按 V 键切换。",
+    styleNow: "画风：{s}",
+    st_classic: "经典像素|90 年代初射击游戏那种粗颗粒的 320×200 像素。",
+    st_lego: "乐高积木风|整个画面由一颗颗带凸点的塑料积木拼成。",
+    st_cgi: "CGI 动态|平滑画面、转身时的动态模糊、柔光和电影感暗角。",
+    st_ps2: "PS2 风格|柔和的双线性贴图、彩色远景雾、16 位色抖动和隔行扫描线。",
+    st_comic: "漫画风|平涂色块、黑色描边、网点印刷效果，还有“砰！”的拟声字。",
+    st_anaglyph: "3D 眼镜（红蓝）|真正的立体 3D：戴上红蓝眼镜，走廊就有了纵深。",
+    comicHit: ["砰！", "轰！", "啪！", "咔嚓！", "嗖！", "嘭！"], comicHurt: ["哎哟！", "啊！", "嗷！"],
     gmFooter: "游戏管理员", gmTitle: "游戏管理员（GM）登录",
     gmText: "请输入 GM 密码。GM 模式下你无敌，不会受伤；星级、最佳时间和无尽模式纪录都不会保存。",
     gmPass: "密码", gmLogin: "登录", gmCancel: "取消", gmWrong: "密码错误。",
@@ -349,6 +367,13 @@ function rng(seed) {                        // small deterministic generator, so
 }
 function shade(c, f) {                      // darken a packed ABGR pixel
   const r = (c & 255) * f, g = ((c >> 8) & 255) * f, b = ((c >> 16) & 255) * f;
+  return 0xff000000 | (b << 16) | (g << 8) | r;
+}
+let fogRGB = null;                           // set by the PS2 style: distance fades into a haze, not black
+function fogShade(c, f) {
+  if (!fogRGB) return shade(c, f);
+  const k = 1 - f;
+  const r = (c & 255) * f + fogRGB[0] * k, g = ((c >> 8) & 255) * f + fogRGB[1] * k, b = ((c >> 16) & 255) * f + fogRGB[2] * k;
   return 0xff000000 | (b << 16) | (g << 8) | r;
 }
 
@@ -1145,7 +1170,7 @@ const AMMO_MAX = { sig: 50, cells: 300 };
 
 /* ================================================================== level */
 const screen = $("fw-screen"), sctx = screen.getContext("2d");
-const view = makeCanvas(W, H), vctx = view.getContext("2d");
+const view = makeCanvas(W, H), vctx = view.getContext("2d", { willReadFrequently: true });
 const frame = vctx.createImageData(W, H);
 const pix = new Uint32Array(frame.data.buffer);
 const zbuf = new Float32Array(W);
@@ -1511,6 +1536,7 @@ function hurtEnemy(e, dmg) {
   if (!e.def.boss && Math.random() < 0.35) e.pain = 0.22;
   if (e.hp <= 0) {
     e.dead = true; stats.kills++;
+    comicPop("comicHit", SW / 2 + rand(-120, 120), VIEW_H / 2 + rand(-90, 30), ["#facc15", "#f472b6", "#38bdf8", "#4ade80"][Math.floor(Math.random() * 4)]);
     say(T("removedMsg", { n: e.hist.name, y: e.hist.year }));
     if (!removed.has(e.hist.name)) { removed.add(e.hist.name); save(REMOVED_KEY, [...removed]); }
     if (mode === "survival") survival.score += e.def.boss ? 200 : 10;
@@ -1533,6 +1559,7 @@ function hurtPlayer(amount, src) {
   amount = Math.round(amount);
   if (p.armor > 0) { const soak = Math.min(p.armor, Math.floor(amount / 2)); p.armor -= soak; amount -= soak; }
   p.hp -= amount; p.hurtT = 0.4;
+  comicPop("comicHurt", rand(110, SW - 110), rand(70, VIEW_H - 120), "#ef4444");
   flash("rgba(220,30,30,.35)", 0.2);
   Sound.play("hurt");
   if (src && src.x != null) p.hits.push({ a: Math.atan2(src.y - p.y, src.x - p.x), t: 0.9 });
@@ -1711,11 +1738,13 @@ function update(dt) {
   messages = messages.filter(m => m.t > 0);
   if (screenFlash.t > 0) screenFlash.t -= dt;
   for (const w of popups) w.t -= dt;
+  for (const c of comicPops) c.t -= dt;
+  comicPops = comicPops.filter(c => c.t > 0);
   popups = popups.filter(w => w.t > 0);
 }
 
 /* =============================================================== renderer */
-function render() {
+function renderScene() {
   const p = player;
   const dirX = Math.cos(p.a), dirY = Math.sin(p.a);
   const planeX = -dirY * 0.66, planeY = dirX * 0.66;
@@ -1732,8 +1761,8 @@ function render() {
     for (let x = 0; x < W; x++) {
       const tx = (TEX * (fx - Math.floor(fx))) & 63, ty = (TEX * (fy - Math.floor(fy))) & 63;
       const i = ty * TEX + tx;
-      pix[fr + x] = shade(ftex[i], f);
-      pix[cr + x] = shade(ctex[i], f * 0.9);
+      pix[fr + x] = fogShade(ftex[i], f);
+      pix[cr + x] = fogShade(ctex[i], f * 0.9);
       fx += stx; fy += sty;
     }
   }
@@ -1773,7 +1802,7 @@ function render() {
     const step = TEX / lh;
     let tp = (y0 - top) * step;
     for (let y = y0; y <= y1; y++) {
-      pix[y * W + x] = shade(tex[((tp | 0) & 63) * TEX + tx], f);
+      pix[y * W + x] = fogShade(tex[((tp | 0) & 63) * TEX + tx], f);
       tp += step;
     }
   }
@@ -1796,8 +1825,18 @@ function render() {
   const inv = 1 / (planeX * dirY - dirX * planeY);
   for (const s of list) drawSprite(s, inv, dirX, dirY, planeX, planeY, fog);
 
+}
+function render() {
+  fogRGB = style === "ps2" ? [92, 104, 132] : null;
+  if (style === "anaglyph") renderStereo(); else renderScene();
   vctx.putImageData(frame, 0, 0);
   drawWeapon();
+  const post = PIXEL_POST[style];
+  if (post) {                                // the styles that work on the finished 320x200 pixels
+    const img = vctx.getImageData(0, 0, W, H);
+    post(new Uint32Array(img.data.buffer));
+    vctx.putImageData(img, 0, 0);
+  }
 }
 function drawSprite(s, inv, dirX, dirY, planeX, planeY, fog) {
   const p = player, sx = s.x - p.x, sy = s.y - p.y;
@@ -1816,7 +1855,7 @@ function drawSprite(s, inv, dirX, dirY, planeX, planeY, fog) {
       const v = Math.min(63, ((y - top) * k) | 0);
       const c = data[v * 64 + u];
       if ((c >>> 24) < 128) continue;
-      pix[y * W + x] = s.flash ? 0xffffffff : f === 1 ? c : shade(c, f);
+      pix[y * W + x] = s.flash ? 0xffffffff : f === 1 ? c : fogShade(c, f);
     }
   }
 }
@@ -1851,6 +1890,191 @@ function drawWeapon() {
     g.fillStyle = "#c79a6b"; g.fillRect(cx - 34, base - 24, 14, 24); g.fillRect(cx + 20, base - 24, 14, 24);
   }
 }
+
+/* ============================================================= art styles */
+const STYLES = ["classic", "lego", "cgi", "ps2", "comic", "anaglyph"];
+let style = STYLES.includes(load("firewall3d.style", "classic")) ? load("firewall3d.style", "classic") : "classic";
+function setStyle(s) {
+  style = s; save("firewall3d.style", s);
+  lastFrameA = null;
+  if (player && state === "play") say(T("styleNow", { s: T("st_" + s).split("|")[0] }));
+  applyText();
+}
+
+/* 3D glasses: draw the scene from two eyes a few centimetres apart and put the
+   left eye in the red channel, the right eye in green and blue */
+const leftEye = new Uint32Array(W * H);
+function renderStereo() {
+  const p = player, ex = -Math.sin(p.a) * 0.045, ey = Math.cos(p.a) * 0.045;
+  p.x -= ex; p.y -= ey; renderScene(); leftEye.set(pix);
+  p.x += 2 * ex; p.y += 2 * ey; renderScene();
+  p.x -= ex; p.y -= ey;
+  for (let i = 0; i < pix.length; i++) {
+    const L = leftEye[i], R = pix[i];
+    const lum = ((L & 255) * 0.3 + ((L >> 8) & 255) * 0.59 + ((L >> 16) & 255) * 0.11) | 0;
+    pix[i] = (R & 0xffffff00) | lum;
+  }
+}
+
+/* comic: flat poster colours, then ink lines wherever brightness jumps */
+const comicLum = new Uint8Array(W * H), comicOut = new Uint32Array(W * H);
+function postComic(px) {
+  for (let i = 0; i < px.length; i++) {
+    const c = px[i];
+    let r = Math.min(255, (c & 255) * 1.25), g = Math.min(255, ((c >> 8) & 255) * 1.25), b = Math.min(255, ((c >> 16) & 255) * 1.25);
+    comicLum[i] = (r * 3 + g * 6 + b) / 10;
+    const avg = (r + g + b) / 3;
+    r = clamp(avg + (r - avg) * 1.5, 0, 255); g = clamp(avg + (g - avg) * 1.5, 0, 255); b = clamp(avg + (b - avg) * 1.5, 0, 255);
+    r = Math.round(r / 64) * 64; g = Math.round(g / 64) * 64; b = Math.round(b / 64) * 64;
+    comicOut[i] = 0xff000000 | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r);
+  }
+  for (let y = 0; y < H - 1; y++) {
+    for (let x = 0; x < W - 1; x++) {
+      const i = y * W + x, l = comicLum[i];
+      if (Math.abs(l - comicLum[i + 1]) + Math.abs(l - comicLum[i + W]) > 46) comicOut[i] = 0xff141414;
+    }
+  }
+  px.set(comicOut);
+}
+
+/* PS2: 15-bit colour with an ordered dither, like the console's frame buffer */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function postPS2(px) {
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x, c = px[i], d = (BAYER[(x & 3) + (y & 3) * 4] - 7.5) * 0.9;
+      const r = clamp((c & 255) + d, 0, 255) & 0xf8, g = clamp(((c >> 8) & 255) + d, 0, 255) & 0xf8, b = clamp(((c >> 16) & 255) + d, 0, 255) & 0xf8;
+      px[i] = 0xff000000 | (b << 16) | (g << 8) | r;
+    }
+  }
+}
+const PIXEL_POST = { comic: postComic, ps2: postPS2 };
+
+/* LEGO: shrink the view to an 80x50 grid, match each cell to a brick colour
+   and stamp a ready-made brick with its stud */
+const LEGO_PAL = [
+  [242, 243, 242], [161, 165, 162], [99, 95, 98], [27, 42, 52], [196, 40, 28], [13, 105, 172],
+  [245, 205, 48], [40, 127, 71], [75, 151, 75], [218, 133, 65], [124, 92, 70], [215, 197, 154],
+  [146, 57, 120], [110, 153, 202], [160, 188, 172], [91, 28, 12], [0, 32, 96], [255, 255, 255],
+  [39, 70, 44], [32, 58, 86], [123, 46, 47], [62, 60, 57], [0, 143, 155], [254, 138, 24]
+];
+const BRICK = 8, LEGO_W = SW / BRICK, LEGO_H = VIEW_H / BRICK;
+const legoSmall = makeCanvas(LEGO_W, LEGO_H), legoCtx = legoSmall.getContext("2d", { willReadFrequently: true });
+const legoTiles = LEGO_PAL.map(([r, g, b]) => {
+  const c = makeCanvas(BRICK, BRICK), g2 = c.getContext("2d");
+  const col = (k) => `rgb(${clamp(r * k, 0, 255) | 0},${clamp(g * k, 0, 255) | 0},${clamp(b * k, 0, 255) | 0})`;
+  g2.fillStyle = col(1); g2.fillRect(0, 0, BRICK, BRICK);
+  g2.fillStyle = col(1.18); g2.fillRect(0, 0, BRICK, 1); g2.fillRect(0, 0, 1, BRICK);
+  g2.fillStyle = col(0.62); g2.fillRect(0, BRICK - 1, BRICK, 1); g2.fillRect(BRICK - 1, 0, 1, BRICK);
+  g2.fillStyle = col(0.7); g2.beginPath(); g2.arc(4.4, 4.4, 2.5, 0, TAU); g2.fill();        // stud shadow
+  g2.fillStyle = col(1.08); g2.beginPath(); g2.arc(3.8, 3.8, 2.5, 0, TAU); g2.fill();       // stud
+  g2.fillStyle = col(1.35); g2.fillRect(2.6, 2.6, 1.2, 1.2);                                  // highlight
+  return c;
+});
+const legoMatch = new Int8Array(4096).fill(-1);
+function legoIndex(r, g, b) {
+  const key = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4);
+  if (legoMatch[key] >= 0) return legoMatch[key];
+  let best = 0, bestD = 1e9;
+  LEGO_PAL.forEach(([pr, pg, pb], i) => {
+    const d = (r - pr) ** 2 * 0.3 + (g - pg) ** 2 * 0.59 + (b - pb) ** 2 * 0.11;
+    if (d < bestD) { bestD = d; best = i; }
+  });
+  return (legoMatch[key] = best);
+}
+function presentLego() {
+  legoCtx.imageSmoothingEnabled = true;
+  legoCtx.drawImage(view, 0, 0, LEGO_W, LEGO_H);
+  const d = legoCtx.getImageData(0, 0, LEGO_W, LEGO_H).data;
+  for (let y = 0; y < LEGO_H; y++) {
+    for (let x = 0; x < LEGO_W; x++) {
+      const i = (y * LEGO_W + x) * 4;
+      // plastic is brighter than a dark server room: lift the shadows before matching
+      const lift = v => Math.min(255, 30 + v * 1.45);
+      sctx.drawImage(legoTiles[legoIndex(lift(d[i]), lift(d[i + 1]), lift(d[i + 2]))], x * BRICK, y * BRICK);
+    }
+  }
+}
+
+/* CGI: smooth scaling, motion blur that grows as you turn, a soft bloom and a vignette */
+const cgiBuf = makeCanvas(SW, VIEW_H), cgiCtx = cgiBuf.getContext("2d");
+const bloomBuf = makeCanvas(SW / 8, VIEW_H / 8), bloomCtx = bloomBuf.getContext("2d");
+let lastFrameA = null, lastFrameT = 0;
+function presentCGI() {
+  const now = performance.now(), dt = Math.max(1, now - lastFrameT) / 1000;
+  const spin = lastFrameA === null ? 0 : Math.abs(Math.atan2(Math.sin(player.a - lastFrameA), Math.cos(player.a - lastFrameA))) / dt;
+  lastFrameA = player.a; lastFrameT = now;
+  cgiCtx.imageSmoothingEnabled = true; cgiCtx.imageSmoothingQuality = "high";
+  cgiCtx.globalAlpha = lastFrameT && spin > 0.2 ? clamp(1 - spin * 0.12, 0.35, 0.9) : 1;
+  cgiCtx.drawImage(view, 0, 0, SW, VIEW_H);
+  cgiCtx.globalAlpha = 1;
+  sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = "high";
+  sctx.drawImage(cgiBuf, 0, 0);
+  bloomCtx.imageSmoothingEnabled = true;
+  bloomCtx.drawImage(cgiBuf, 0, 0, bloomBuf.width, bloomBuf.height);
+  sctx.save();
+  sctx.globalCompositeOperation = "screen"; sctx.globalAlpha = 0.32;
+  sctx.drawImage(bloomBuf, 0, 0, SW, VIEW_H);
+  sctx.globalCompositeOperation = "overlay"; sctx.globalAlpha = 0.18;
+  const grade = sctx.createLinearGradient(0, 0, 0, VIEW_H);
+  grade.addColorStop(0, "#2dd4bf"); grade.addColorStop(1, "#fb923c");
+  sctx.fillStyle = grade; sctx.fillRect(0, 0, SW, VIEW_H);
+  sctx.restore();
+  const vig = sctx.createRadialGradient(SW / 2, VIEW_H / 2, VIEW_H * 0.35, SW / 2, VIEW_H / 2, VIEW_H * 0.85);
+  vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(0,0,0,.55)");
+  sctx.fillStyle = vig; sctx.fillRect(0, 0, SW, VIEW_H);
+}
+
+/* PS2: the console's soft bilinear output and its interlaced lines */
+let interlace = 0;
+function presentPS2() {
+  sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = "low";
+  sctx.drawImage(view, 0, 0, SW, VIEW_H);
+  interlace ^= 1;
+  sctx.fillStyle = "rgba(0,0,0,.16)";
+  for (let y = interlace; y < VIEW_H; y += 2) sctx.fillRect(0, y, SW, 1);
+}
+
+/* comic: a halftone print texture over the inked frame, and sound-effect words */
+const halftone = (() => {
+  const c = makeCanvas(8, 8), g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, 8, 8);
+  g.fillStyle = "#555"; g.beginPath(); g.arc(4, 4, 1.4, 0, TAU); g.fill();
+  return c;
+})();
+let comicPops = [];
+function comicPop(words, x, y, color) {
+  if (style !== "comic") return;
+  const list = T(words);
+  comicPops.push({ text: list[Math.floor(Math.random() * list.length)], x, y, t: 0.7, rot: rand(-0.25, 0.25), color });
+  if (comicPops.length > 5) comicPops.shift();
+}
+function presentComic() {
+  sctx.imageSmoothingEnabled = false;
+  sctx.drawImage(view, 0, 0, SW, VIEW_H);
+  sctx.save();
+  sctx.globalCompositeOperation = "multiply"; sctx.globalAlpha = 0.22;
+  sctx.fillStyle = sctx.createPattern(halftone, "repeat"); sctx.fillRect(0, 0, SW, VIEW_H);
+  sctx.restore();
+  for (const p of comicPops) {
+    sctx.save(); sctx.translate(p.x, p.y); sctx.rotate(p.rot);
+    const s = 1 + (0.7 - p.t) * 0.6;
+    sctx.scale(s, s);
+    sctx.beginPath();                                        // a starburst behind the word
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * TAU, r = i % 2 ? 34 : 54;
+      sctx.lineTo(Math.cos(a) * r * 1.4, Math.sin(a) * r * 0.8);
+    }
+    sctx.closePath();
+    sctx.fillStyle = p.color; sctx.fill();
+    sctx.lineWidth = 3; sctx.strokeStyle = "#111"; sctx.stroke();
+    sctx.font = "900 28px Impact, 'Arial Black', sans-serif"; sctx.textAlign = "center"; sctx.textBaseline = "middle";
+    sctx.lineWidth = 5; sctx.strokeText(p.text, 0, 2);
+    sctx.fillStyle = "#fff"; sctx.fillText(p.text, 0, 2);
+    sctx.restore();
+  }
+}
+const PRESENT = { lego: presentLego, cgi: presentCGI, ps2: presentPS2, comic: presentComic };
 
 /* ============================================================ status bar */
 function hudLabel(text, x, y) {
@@ -2039,8 +2263,9 @@ function drawMap() {
 }
 function present() {
   render();
+  if (PRESENT[style]) PRESENT[style]();
+  else { sctx.imageSmoothingEnabled = false; sctx.drawImage(view, 0, 0, SW, VIEW_H); }
   sctx.imageSmoothingEnabled = false;
-  sctx.drawImage(view, 0, 0, SW, VIEW_H);
   if (screenFlash.t > 0) { sctx.fillStyle = screenFlash.color; sctx.fillRect(0, 0, SW, VIEW_H); }
   for (const w of popups) (w.ransom ? drawRansomNote : drawPopup)(w);
   if (state === "play") { drawHitMarkers(); drawBossBar(); }
@@ -2320,6 +2545,7 @@ function showOverlay() {
     extra.innerHTML = `<p class="muted">${T("level", { n: i + 1 })} · ${FW_LEVELS[i].name[lang]}</p>`;
     b1.textContent = T("start"); b1.onclick = () => startLevel(i);
     b2.textContent = T("pickLevel"); b2.onclick = openLevels;
+    extra.append(styleChips());
     const best = survivalBest();
     const sv = document.createElement("div"); sv.className = "fw-survival-pitch";
     const sp = document.createElement("p"); sp.className = "muted";
@@ -2358,6 +2584,7 @@ function showOverlay() {
     b1.hidden = true; b2.hidden = true;
     if (quiz.answered) answerQuiz(quiz.choice, buttons, true);   // redrawn after a language switch
   } else if (state === "paused") {
+    extra.append(styleChips());
     title.textContent = T("paused");
     text.textContent = T(coarse.matches ? "pausedTouch" : "pausedText");
     st.innerHTML = statsHtml();
@@ -2414,12 +2641,40 @@ function showOverlay() {
   if (state === "menu" || state === "dead" || state === "clear") {
     // the briefing for the level about to be played
     const i = state === "menu" ? Math.min(progress.unlocked, FW_LEVELS.length) - 1 : -1;
-    if (i >= 0) extra.innerHTML += `<p>${FW_LEVELS[i].brief[lang]}</p>`;
+    if (i >= 0) { const brief = document.createElement("p"); brief.textContent = FW_LEVELS[i].brief[lang]; extra.append(brief); }
   }
   ov.classList.remove("hidden");
 }
 function hideOverlay() { $("fw-overlay").classList.add("hidden"); }
 
+function styleChips() {                    // a row of style buttons, for menus and the pause screen
+  const row = document.createElement("div"); row.className = "fw-style-chips";
+  for (const s of STYLES) {
+    const b = document.createElement("button");
+    b.className = "btn fw-chip" + (s === style ? " on" : "");
+    b.textContent = T("st_" + s).split("|")[0];
+    b.setAttribute("aria-pressed", String(s === style));
+    b.onclick = () => { setStyle(s); showOverlay(); };
+    row.append(b);
+  }
+  return row;
+}
+function openStyles() {
+  pause();
+  const list = $("fw-style-list"); list.innerHTML = "";
+  for (const s of STYLES) {
+    const [name, desc] = T("st_" + s).split("|");
+    const b = document.createElement("button");
+    b.className = "level-card fw-style-card" + (s === style ? " on" : "");
+    b.innerHTML = `<span class="t"></span><span class="best"></span>`;
+    b.querySelector(".t").textContent = name; b.querySelector(".best").textContent = desc;
+    b.onclick = () => { setStyle(s); $("fw-style-dialog").close(); if (state !== "play") showOverlay(); };
+    list.append(b);
+  }
+  $("fw-style-title").textContent = T("styleTitle");
+  $("fw-style-sub").textContent = T("styleSub");
+  $("fw-style-dialog").showModal();
+}
 function openLevels() {
   const list = $("fw-level-list"); list.innerHTML = "";
   FW_LEVELS.forEach((L, i) => {
@@ -2530,6 +2785,7 @@ window.addEventListener("keydown", e => {
   else if (e.code === "Digit3") selectWeapon(2);
   else if (e.code === "KeyQ") cycleWeapon(1);
   else if (e.code === "KeyM" || e.code === "Tab") showMap = !showMap;
+  else if (e.code === "KeyV") setStyle(STYLES[(STYLES.indexOf(style) + 1) % STYLES.length]);
   else if (e.code === "KeyP" || e.code === "Escape") { releasePointer(); pause(); }
 });
 window.addEventListener("keyup", e => keys.delete(e.code));
@@ -2660,6 +2916,7 @@ function applyText() {
   $("fw-sound").textContent = T(Sound.on ? "soundOn" : "soundOff");
   $("fw-sound").setAttribute("aria-pressed", String(Sound.on));
   $("fw-music").textContent = T(Music.on ? "musicOn" : "musicOff");
+  $("fw-style").textContent = T("styleBtn", { s: T("st_" + style).split("|")[0] });
   $("fw-music").setAttribute("aria-pressed", String(Music.on));
   $("fw-full").textContent = T(fullscreenOn() ? "exitFull" : "full");
   $("fw-help").textContent = T("help");
@@ -2688,6 +2945,7 @@ $("fw-lang").onclick = () => {
 };
 $("fw-sound").onclick = () => { Sound.on = !Sound.on; save(SOUND_KEY, Sound.on); applyText(); if (Sound.on) Sound.play("pickup"); };
 $("fw-full").onclick = toggleFullscreen;
+$("fw-style").onclick = openStyles;
 $("fw-music").onclick = () => { Music.on = !Music.on; save("firewall3d.music", Music.on); applyText(); };
 $("fw-levels").onclick = () => { pause(); openLevels(); };
 $("fw-intel").onclick = () => { pause(); openIntel(); };
@@ -2715,5 +2973,5 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // handy when poking at the game from the console or a test
-window.FW = { get state() { return state; }, get player() { return player; }, get enemies() { return enemies; }, get map() { return map; }, startLevel, startSurvival, update, present };
+window.FW = { get state() { return state; }, get player() { return player; }, get enemies() { return enemies; }, get map() { return map; }, get style() { return style; }, setStyle, startLevel, startSurvival, update, present };
 })();
