@@ -126,6 +126,18 @@ if (FW_THEME.sectors.length < FW_LEVELS.length + 1) themeProblems.push("every ma
 if (themeProblems.length) { bad++; console.log("FAIL theme"); themeProblems.forEach(p => console.log(`      - ${p}`)); }
 else console.log(`ok   theme    ${Object.keys(FW_THEME.families).length} families, ${Object.keys(FW_THEME.threats).length} threat types, ${FW_THEME.sectors.length} sectors`);
 
+// the comic strips in the threat database: one per kind, three panels, both languages
+const { FW_COMICS } = require("../js/firewall-comics.js");
+const comicProblems = [];
+for (const k of KINDS) {
+  const c = FW_COMICS[k];
+  if (!c) { comicProblems.push(`${k}: no comic strip`); continue; }
+  if (!["mail", "web", "download", "network", "usb", "app"].includes(c.way)) comicProblems.push(`${k}: unknown way in "${c.way}"`);
+  for (const l of ["en", "zh"]) if (!c[l] || c[l].length !== 3 || c[l].some(t => !t)) comicProblems.push(`${k}: needs three ${l} captions`);
+}
+if (comicProblems.length) { bad++; console.log("FAIL comics"); comicProblems.forEach(p => console.log(`      - ${p}`)); }
+else console.log(`ok   comics   ${Object.keys(FW_COMICS).length} strips`);
+
 // the phishing emails: both languages, and clues that explain the verdict
 const { FW_EMAILS } = require("../js/firewall-phishing.js");
 const mailProblems = [];
@@ -133,6 +145,14 @@ FW_EMAILS.forEach((m, i) => {
   for (const l of ["en", "zh"]) {
     if (!m[l] || !m[l].subject || !m[l].body) mailProblems.push(`email ${i + 1}: missing ${l} subject or body`);
     if (!m.clues || !m.clues[l] || m.clues[l].length < 2) mailProblems.push(`email ${i + 1}: needs at least two ${l} clues`);
+  }
+});
+FW_EMAILS.forEach((m, i) => {
+  for (const l of ["en", "zh"]) {
+    const marks = m.marks && m.marks[l];
+    if (!marks || marks.length !== m.clues[l].length) { mailProblems.push(`email ${i + 1}: needs one ${l} mark per clue (null when there is nothing to point at)`); continue; }
+    const text = [m.from, m[l].subject, m[l].body, m[l].attach || ""].join("\n");
+    marks.forEach(k => { if (k && !text.includes(k)) mailProblems.push(`email ${i + 1}: ${l} mark "${k}" is not in the email`); });
   }
 });
 const phish = FW_EMAILS.filter(m => m.phish).length;

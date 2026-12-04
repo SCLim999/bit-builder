@@ -61,6 +61,8 @@ const STR = {
     waveStart: "Wave {n}", waveClear: "Wave {n} cleared", chooseUpgrade: "Choose one upgrade before the next wave.",
     survivalOver: "Network overrun", survivalOverText: "You held out until wave {w} with {s} points. Best so far: wave {bw}, {bs} points.",
     hudWave: "WAVE", score: "Score", backToMenu: "Main menu",
+    intelAll: "All", comicIn: "How it gets in", comicDo: "What it does", comicStop: "How to stop it",
+    redFlags: "Red flags in this email", safeSigns: "Why this email is safe", threatLevel: "Threat level",
     up_firewall: "Firewall +75|Soaks up half of every hit.", up_patch: "Security update|+40 integrity.",
     up_sig: "Signature update|+25% damage with every weapon.", up_clock: "Overclock|Fire 15% faster.",
     up_ammo: "Ammo cache|+20 signatures and +80 cells.", up_backup: "Backup drive|Ransomware and wipers can\u2019t touch your files.",
@@ -183,6 +185,8 @@ const STR = {
     waveStart: "第 {n} 波", waveClear: "第 {n} 波已清除", chooseUpgrade: "下一波来临前，选择一项升级。",
     survivalOver: "网络已被攻陷", survivalOverText: "你坚持到了第 {w} 波，得分 {s}。最佳纪录：第 {bw} 波，{bs} 分。",
     hudWave: "波次", score: "得分", backToMenu: "主菜单",
+    intelAll: "全部", comicIn: "怎么进来", comicDo: "它做什么", comicStop: "怎么阻止",
+    redFlags: "这封邮件里的危险信号", safeSigns: "这封邮件为什么安全", threatLevel: "威胁等级",
     up_firewall: "防火墙 +75|抵挡每次伤害的一半。", up_patch: "安全更新|完整性 +40。",
     up_sig: "特征码更新|所有武器伤害 +25%。", up_clock: "超频|射速提高 15%。",
     up_ammo: "弹药补给|特征码 +20，能量电池 +80。", up_backup: "备份硬盘|勒索软件和擦除器碰不到你的文件。",
@@ -2839,6 +2843,9 @@ function meetThreat(key, e) {
   const [name, text] = THREATS[key][lang];
   $("fw-card-kicker").textContent = T("newThreat");
   $("fw-card-name").textContent = name;
+  $("fw-card-name").append(" ", threatBadge(key));
+  const t3 = FW_THEME.threats[key];
+  $("fw-card").style.setProperty("--fam", t3 ? FW_THEME.palette[FW_THEME.families[t3.family].color] : "");
   const names = FW_HISTORY.filter(h => h.kind === key).map(h => `${h.name} (${h.year})`).join(", ");
   $("fw-card-text").textContent = `${text} ${T("examples", { list: names })}`;
   const art = $("fw-card-art").getContext("2d"), ch = Object.keys(ENEMY).find(c => ENEMY[c].key === key);
@@ -2962,15 +2969,34 @@ function closeMail() {
   } else say(T("safeReported"), "warn");
   mail = null;
 }
-function mailHtml(m) {
+/* the words each clue points at, numbered to match the list under the email */
+function markText(el, text, marks) {
+  const hits = [];
+  (marks || []).forEach((k, n) => {
+    if (!k) return;
+    for (let i = text.indexOf(k); i >= 0; i = text.indexOf(k, i + k.length)) hits.push([i, i + k.length, n]);
+  });
+  hits.sort((a, b) => a[0] - b[0]);
+  let at = 0;
+  for (const [s, e, n] of hits) {
+    if (s < at) continue;
+    el.append(text.slice(at, s));
+    const mk = document.createElement("mark"); mk.dataset.n = n + 1; mk.textContent = text.slice(s, e);
+    el.append(mk); at = e;
+  }
+  el.append(text.slice(at));
+}
+function mailHtml(m, marked) {
   const box = document.createElement("div"); box.className = "fw-mail";
   const head = document.createElement("div"); head.className = "fw-mail-head";
-  const row = (label, value) => { const d = document.createElement("div"); const l = document.createElement("span"); l.textContent = label + ": "; const v = document.createElement("b"); v.textContent = value; d.append(l, v); return d; };
-  const t = m[lang] || m.en;
+  const t = m[lang] || m.en, marks = marked && m.marks ? m.marks[lang] || m.marks.en : null;
+  if (marks) box.classList.add(m.phish ? "mh-flagged" : "mh-safe");
+  const put = (el, value) => marks ? markText(el, value, marks) : (el.textContent = value);
+  const row = (label, value) => { const d = document.createElement("div"); const l = document.createElement("span"); l.textContent = label + ": "; const v = document.createElement("b"); put(v, value); d.append(l, v); return d; };
   head.append(row(T("mailFrom"), m.from), row(T("mailSubject"), t.subject));
-  const body = document.createElement("p"); body.textContent = t.body;
+  const body = document.createElement("p"); put(body, t.body);
   box.append(head, body);
-  if (t.attach) { const a = document.createElement("div"); a.className = "fw-attach"; a.textContent = "\ud83d\udcce " + T("mailAttach") + ": " + t.attach; box.append(a); }
+  if (t.attach) { const a = document.createElement("div"); a.className = "fw-attach"; a.append("\ud83d\udcce " + T("mailAttach") + ": "); put(a, t.attach); box.append(a); }
   return box;
 }
 
@@ -3135,9 +3161,15 @@ function showOverlay() {
   } else if (state === "verdict") {
     title.textContent = mail.right ? T("mailRight") : T("mailWrong");
     text.textContent = mail.m.phish ? T("wasPhish") : T("wasSafe");
-    const ul = document.createElement("ul"); ul.className = "fw-clues";
-    for (const c of mail.m.clues[lang] || mail.m.clues.en) { const li = document.createElement("li"); li.textContent = c; ul.append(li); }
-    extra.append(mailHtml(mail.m), ul);
+    const ul = document.createElement("ol"); ul.className = "fw-clues mh-clues " + (mail.m.phish ? "mh-flagged" : "mh-safe");
+    const marks = mail.m.marks ? mail.m.marks[lang] || mail.m.marks.en : [];
+    (mail.m.clues[lang] || mail.m.clues.en).forEach((c, n) => {
+      const li = document.createElement("li"); li.textContent = c;
+      if (marks[n]) li.dataset.n = n + 1; else li.classList.add("nomark");
+      ul.append(li);
+    });
+    const lab = document.createElement("p"); lab.className = "mh-label"; lab.textContent = T(mail.m.phish ? "redFlags" : "safeSigns");
+    extra.append(mailHtml(mail.m, true), lab, ul);
     b1.textContent = T("carryOn"); b1.onclick = closeMail;
     b2.hidden = true;
   } else if (state === "quiz") {
@@ -3268,26 +3300,105 @@ function openLevels() {
   list.appendChild(sb);
   $("fw-levels-dialog").showModal();
 }
+/* a family glyph chip and a four-step threat meter */
+function threatBadge(key) {
+  const t3 = FW_THEME.threats[key], span = document.createElement("span");
+  span.className = "mh-badge";
+  if (!t3) return span;
+  const fam = FW_THEME.families[t3.family];
+  span.style.color = FW_THEME.palette[fam.color];
+  span.title = `${fam[lang] || fam.en} · ${T("threatLevel")}: ${FW_THEME.levels[t3.level][lang]}`;
+  span.textContent = fam.glyph + " " + (fam[lang] || fam.en) + " ";
+  const meter = document.createElement("i"); meter.className = "mh-meter"; meter.setAttribute("aria-label", `${T("threatLevel")} ${t3.level}/4`);
+  for (let i = 0; i < 4; i++) { const pip = document.createElement("b"); if (i < t3.level) pip.className = "on"; meter.append(pip); }
+  span.append(meter, " " + FW_THEME.levels[t3.level][lang]);
+  return span;
+}
+/* the three comic panels: how it gets in, what it does, how to stop it */
+function comicWay(g, way, col) {
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 3; g.lineJoin = "round"; g.lineCap = "round";
+  const cx = 48, cy = 34;
+  if (way === "mail") { g.strokeRect(cx - 22, cy - 14, 44, 30); g.beginPath(); g.moveTo(cx - 22, cy - 14); g.lineTo(cx, cy + 3); g.lineTo(cx + 22, cy - 14); g.stroke(); }
+  else if (way === "web") { g.beginPath(); g.arc(cx, cy, 20, 0, TAU); g.moveTo(cx - 20, cy); g.lineTo(cx + 20, cy); g.ellipse(cx, cy, 9, 20, 0, 0, TAU); g.stroke(); }
+  else if (way === "download") { g.beginPath(); g.moveTo(cx, cy - 22); g.lineTo(cx, cy + 6); g.moveTo(cx - 11, cy - 5); g.lineTo(cx, cy + 6); g.lineTo(cx + 11, cy - 5); g.moveTo(cx - 22, cy + 12); g.lineTo(cx - 22, cy + 20); g.lineTo(cx + 22, cy + 20); g.lineTo(cx + 22, cy + 12); g.stroke(); }
+  else if (way === "network") { const n = [[cx - 26, cy - 14], [cx + 26, cy - 14], [cx, cy + 18], [cx, cy - 4]]; g.beginPath(); for (const [x, y] of n.slice(0, 3)) { g.moveTo(n[3][0], n[3][1]); g.lineTo(x, y); } g.stroke(); for (const [x, y] of n) { g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill(); } }
+  else if (way === "usb") { g.strokeRect(cx - 10, cy - 22, 20, 14); g.fillRect(cx - 14, cy - 8, 28, 30); g.fillStyle = "#05070f"; g.fillRect(cx - 6, cy - 18, 4, 4); g.fillRect(cx + 2, cy - 18, 4, 4); }
+  else { g.strokeRect(cx - 14, cy - 24, 28, 48); g.fillRect(cx - 4, cy + 17, 8, 3); g.fillRect(cx - 8, cy - 14, 7, 7); g.fillRect(cx + 1, cy - 14, 7, 7); g.fillRect(cx - 8, cy - 5, 7, 7); }
+}
+function comicPanel(n, key, ch, col) {
+  const c = makeCanvas(96, 72), g = c.getContext("2d");
+  g.fillStyle = "#0b1124"; g.fillRect(0, 0, 96, 72);
+  g.fillStyle = "rgba(255,255,255,.07)";
+  for (let y = 3; y < 72; y += 6) for (let x = (y % 12 ? 3 : 0); x < 96; x += 6) { g.beginPath(); g.arc(x, y, 1.2, 0, TAU); g.fill(); }
+  if (n === 0) comicWay(g, FW_COMICS[key].way, FW_THEME.palette.amber);
+  else if (n === 1) {
+    g.fillStyle = col; g.globalAlpha = 0.35; g.beginPath();
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = i % 2 ? 22 : 36; g.lineTo(48 + Math.cos(a) * r, 36 + Math.sin(a) * r * 0.8); }
+    g.fill(); g.globalAlpha = 1;
+    g.imageSmoothingEnabled = false; g.drawImage(SPR.enemy[ch][1].canvas, 22, 6, 52, 52);
+  } else {
+    const C = FW_THEME.palette.cyan;
+    g.strokeStyle = C; g.lineWidth = 3; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(48, 10); g.lineTo(68, 18); g.lineTo(68, 36); g.quadraticCurveTo(68, 54, 48, 62); g.quadraticCurveTo(28, 54, 28, 36); g.lineTo(28, 18); g.closePath(); g.stroke();
+    g.strokeStyle = FW_THEME.palette.green; g.beginPath(); g.moveTo(39, 36); g.lineTo(46, 43); g.lineTo(58, 29); g.stroke();
+  }
+  g.strokeStyle = "#e6f1ff"; g.lineWidth = 2; g.strokeRect(1, 1, 94, 70);
+  return c;
+}
+function comicStrip(key, ch, col) {
+  const strip = document.createElement("div"); strip.className = "mh-comic";
+  const lines = FW_COMICS[key][lang] || FW_COMICS[key].en, heads = [T("comicIn"), T("comicDo"), T("comicStop")];
+  lines.forEach((line, n) => {
+    const fig = document.createElement("figure");
+    const cap = document.createElement("figcaption");
+    const h = document.createElement("b"); h.textContent = heads[n];
+    cap.append(h, line);
+    fig.append(comicPanel(n, key, ch, col), cap);
+    strip.append(fig);
+  });
+  return strip;
+}
+let intelFilter = "all";
 function openIntel() {
   const list = $("fw-intel-list"); list.innerHTML = "";
+  list.className = "fw-intel-list mh-intel";
+  const filters = document.createElement("div"); filters.className = "mh-filters"; filters.setAttribute("role", "group");
+  for (const f of ["all", ...Object.keys(FW_THEME.families)]) {
+    const fam = FW_THEME.families[f], b = document.createElement("button");
+    b.type = "button"; b.className = "mh-chip" + (intelFilter === f ? " on" : "");
+    b.setAttribute("aria-pressed", intelFilter === f);
+    if (fam) b.style.setProperty("--c", FW_THEME.palette[fam.color]);
+    b.textContent = fam ? `${fam.glyph} ${fam[lang] || fam.en}` : T("intelAll");
+    b.onclick = () => { intelFilter = f; openIntel(); };
+    filters.append(b);
+  }
+  list.append(filters);
   const listed = new Set();
   for (const [ch, def] of Object.entries(ENEMY)) {
     if (listed.has(def.key)) continue;          // the bosses share a kind with an ordinary monster
     listed.add(def.key);
-    const known = intel.has(def.key);
-    const row = document.createElement("div");
-    row.className = "legend-item" + (known ? "" : " locked");
+    const t3 = FW_THEME.threats[def.key];
+    if (intelFilter !== "all" && (!t3 || t3.family !== intelFilter)) continue;
+    const known = intel.has(def.key), col = t3 ? FW_THEME.palette[FW_THEME.families[t3.family].color] : "#9fb0d4";
+    const card = document.createElement("article");
+    card.className = "mh-intel-card" + (known ? "" : " locked");
+    card.style.setProperty("--fam", col);
+    const head = document.createElement("header");
     const c = makeCanvas(64, 64);
     if (known) c.getContext("2d").drawImage(SPR.enemy[ch][0].canvas, 0, 0);
     else { const g = c.getContext("2d"); g.fillStyle = "#3d5171"; g.font = "bold 36px sans-serif"; g.fillText("?", 22, 46); }
     const [name, text] = THREATS[def.key][lang];
-    const span = document.createElement("span");
-    span.innerHTML = known ? `<b>${name}</b>${text}` : `<b>???</b>${T("unknown")}`;
-    row.append(c, span);
-    list.appendChild(row);
+    const titles = document.createElement("div");
+    const h = document.createElement("h3"); h.textContent = known ? name : "???";
+    titles.append(h, threatBadge(def.key));
+    head.append(c, titles);
+    const p = document.createElement("p"); p.textContent = known ? text : T("unknown");
+    card.append(head, p);
+    if (known && typeof FW_COMICS !== "undefined" && FW_COMICS[def.key]) card.append(comicStrip(def.key, ch, col));
+    list.appendChild(card);
   }
   buildTimeline();
-  $("fw-intel-dialog").showModal();
+  if (!$("fw-intel-dialog").open) $("fw-intel-dialog").showModal();
 }
 function buildTimeline() {
   $("fw-timeline-count").textContent = T("removedCount", { n: FW_HISTORY.filter(h => removed.has(h.name)).length, t: FW_HISTORY.length });
@@ -3301,7 +3412,10 @@ function buildTimeline() {
     const bossCh = Object.keys(ENEMY).find(c => ENEMY[c].specimen === h.name);
     pic.getContext("2d").drawImage((SPR.variant[h.name] || SPR.enemy[bossCh || ch])[0].canvas, 0, 0);
     const head = document.createElement("b"); head.textContent = h.name;
-    const kind = document.createElement("span"); kind.className = "kind k-" + h.kind; kind.textContent = THREATS[h.kind][lang][0];
+    const kind = document.createElement("span"); kind.className = "kind k-" + h.kind;
+    const t3 = FW_THEME.threats[h.kind], fam = t3 && FW_THEME.families[t3.family];
+    kind.textContent = (fam ? fam.glyph + " " : "") + THREATS[h.kind][lang][0];
+    if (fam) kind.style.color = FW_THEME.palette[fam.color];
     head.append(" ", kind);
     if (got) { const tick = document.createElement("span"); tick.className = "tick"; tick.textContent = "✓ " + T("removedMark"); head.append(" ", tick); }
     const text = document.createElement("p"); text.textContent = h[lang] || h.en;

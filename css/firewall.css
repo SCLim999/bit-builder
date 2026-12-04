@@ -379,3 +379,49 @@ body.fw .fw-gm-link { color: var(--mh-mute); }
 @media (prefers-reduced-motion: reduce) {
   body.fw .btn, body.fw .level-card { transition: none; }
 }
+
+/* ---- redesign phase 7: threat cards, intel database, comic strips, phishing verdict */
+body.fw .fw-card { border-color: var(--fam, var(--mh-cyan)); box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 24px -8px var(--fam, var(--mh-cyan)); }
+body.fw .fw-card .fw-kicker { color: var(--fam, var(--mh-cyan)); font-family: var(--mh-mono); }
+body.fw .fw-card b .mh-badge { display: block; margin-top: 2px; }
+body.fw .mh-badge { font: 600 11.5px var(--mh-text); letter-spacing: .02em; white-space: nowrap; }
+body.fw .mh-meter { display: inline-flex; gap: 2px; vertical-align: -1px; margin: 0 2px; }
+body.fw .mh-meter b { display: inline-block; width: 5px; height: 10px; background: #26335c; }
+body.fw .mh-meter b.on { background: currentColor; box-shadow: 0 0 6px currentColor; }
+body.fw .mh-intel { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 14px 0 22px; }
+body.fw .mh-filters { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+body.fw .mh-filters .mh-chip { cursor: pointer; color: var(--c, var(--mh-ink)); }
+body.fw .mh-filters .mh-chip.on { background: var(--c, var(--mh-ink)); border-color: var(--c, var(--mh-ink)); color: var(--mh-void); }
+body.fw .mh-filters .mh-chip:focus-visible { outline: 2px solid var(--mh-cyan); outline-offset: 2px; }
+body.fw .mh-intel-card { background: var(--mh-panel); border: 1px solid var(--mh-line); border-left: 3px solid var(--fam); border-radius: 10px; padding: 12px; display: grid; gap: 8px; align-content: start; }
+body.fw .mh-intel-card.locked { opacity: .5; border-left-color: var(--mh-line); }
+body.fw .mh-intel-card header { display: flex; gap: 10px; align-items: center; }
+body.fw .mh-intel-card canvas { width: 48px; height: 48px; flex: none; image-rendering: pixelated; background: var(--mh-void); border-radius: 6px; }
+body.fw .mh-intel-card h3 { margin: 0 0 2px; font: 700 16px var(--mh-display); color: var(--mh-ink); }
+body.fw .mh-intel-card > p { margin: 0; color: var(--mh-mute); font-size: 13px; line-height: 1.45; }
+body.fw .mh-comic { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+body.fw .mh-comic figure { margin: 0; display: grid; gap: 4px; align-content: start; }
+body.fw .mh-comic figure:nth-child(2) { transform: rotate(-.6deg); }
+body.fw .mh-comic canvas { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 3px; background: var(--mh-panel2); }
+body.fw .mh-comic figcaption { font: 500 11.5px/1.35 var(--mh-text); color: var(--mh-ink); }
+body.fw .mh-comic figcaption b { display: block; font: 700 10px var(--mh-display); letter-spacing: .08em; text-transform: uppercase; color: var(--mh-amber); }
+body.fw .fw-timeline .kind { border-color: currentColor; }
+body.fw .fw-mail mark { background: rgba(255, 59, 92, .16); color: inherit; border-bottom: 2px solid var(--mh-red); padding: 0 2px; border-radius: 2px; }
+body.fw .fw-mail.mh-safe mark { background: rgba(52, 245, 161, .14); border-bottom-color: var(--mh-green); }
+body.fw .fw-mail mark::after { content: attr(data-n); display: inline-block; margin-left: 3px; min-width: 14px; height: 14px; border-radius: 7px; background: var(--mh-red); color: var(--mh-void); font: 700 10px/14px var(--mh-mono); text-align: center; vertical-align: 2px; }
+body.fw .fw-mail.mh-safe mark::after { background: var(--mh-green); }
+body.fw .mh-clues { list-style: none; padding-left: 0; counter-reset: clue; }
+body.fw .mh-clues li { counter-increment: clue; display: grid; grid-template-columns: 22px 1fr; gap: 6px; margin-bottom: 4px; }
+body.fw .mh-clues li::before { content: counter(clue); width: 18px; height: 18px; border-radius: 9px; margin-top: 2px; background: var(--mh-red); color: var(--mh-void); font: 700 11px/18px var(--mh-mono); text-align: center; }
+body.fw .mh-clues.mh-safe li::before { background: var(--mh-green); }
+body.fw .mh-clues li.nomark::before { background: transparent; color: var(--mh-mute); border: 1px solid var(--mh-line); line-height: 16px; }
+body.fw #fw-ov-extra > .mh-label { max-width: 460px; margin: 0 auto 6px; text-align: left; }
+body.fw .fw-clue { font-family: var(--mh-text); border-left: 3px solid var(--mh-amber); padding: 8px 12px; background: var(--mh-panel); border-radius: 0 8px 8px 0; text-align: left; }
+body.fw .fw-option { font-family: var(--mh-text); text-align: left; }
+body.fw .fw-option.right { border-color: var(--mh-green); background: rgba(52, 245, 161, .12); color: var(--mh-ink); }
+body.fw .fw-option.wrong { border-color: var(--mh-red); background: rgba(255, 59, 92, .12); color: var(--mh-ink); }
+body.fw .ov-stats span { background: var(--mh-panel); border: 1px solid var(--mh-line); border-radius: 8px; padding: 6px 10px; }
+@media (max-width: 560px) {
+  body.fw .mh-intel { grid-template-columns: 1fr; }
+  body.fw .mh-comic figcaption { font-size: 11px; }
+}
