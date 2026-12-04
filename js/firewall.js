@@ -67,7 +67,8 @@ const STR = {
     musicOn: "Music: on", musicOff: "Music: off",
     styleBtn: "Style: {s}", styleTitle: "Art style", styleSub: "The same game, drawn six ways. Press V during play to switch.",
     styleNow: "Art style: {s}",
-    st_classic: "Classic pixel|The original chunky 320\u00d7200 pixels of the early-90s shooters.",
+    st_classic: "Neon|The default look: a neon security operations centre, still drawn in chunky 320\u00d7200 pixels.",
+    st_original: "Original 1993|The first look: green circuit boards, grey racks, flat light and the classic status bar.",
     st_lego: "LEGO-style bricks|The whole view built from little plastic bricks, studs and all.",
     st_cgi: "CGI motion|Smooth filtering, motion blur when you turn, a soft glow and a cinematic vignette.",
     st_ps2: "PS2 era|Soft bilinear textures, coloured distance fog, 16-bit colour dithering and interlaced scanlines.",
@@ -188,7 +189,8 @@ const STR = {
     musicOn: "音乐：开", musicOff: "音乐：关",
     styleBtn: "画风：{s}", styleTitle: "画风", styleSub: "同一个游戏，六种画法。游戏中按 V 键切换。",
     styleNow: "画风：{s}",
-    st_classic: "经典像素|90 年代初射击游戏那种粗颗粒的 320×200 像素。",
+    st_classic: "霓虹|默认画风：霓虹安全运营中心，依然是粗颗粒的 320×200 像素。",
+    st_original: "1993 原版|最初的样子：绿色电路板、灰色机柜、平淡的光照和经典状态栏。",
     st_lego: "乐高积木风|整个画面由一颗颗带凸点的塑料积木拼成。",
     st_cgi: "CGI 动态|平滑画面、转身时的动态模糊、柔光和电影感暗角。",
     st_ps2: "PS2 风格|柔和的双线性贴图、彩色远景雾、16 位色抖动和隔行扫描线。",
@@ -680,7 +682,12 @@ const LEVEL_LOOK = [   // floor and ceiling per sector: the original 1993 look
    sector; until a sector has one it falls back to the original. */
 for (const l of LEVEL_LOOK) { l.walls = WALL_TEX; l.fogRGB = null; l.splitDoors = false; }
 const THEMES = { original: LEVEL_LOOK, neon: [] };
-let theme = "original";
+let theme = "neon", lookIndex = 0;
+/* the Original 1993 style keeps the first look; every other style is neon */
+function applyTheme() {
+  theme = style === "original" ? "original" : "neon";
+  if (player) look = sectorLook(lookIndex);
+}
 function sectorLook(i) { return THEMES[theme][i] || LEVEL_LOOK[i] || LEVEL_LOOK[0]; }
 
 /* ================================================================ sprites */
@@ -1235,7 +1242,7 @@ function snapshot(p) {
 }
 
 function loadLevel(i, loadout) {
-  levelIndex = i; mode = "campaign";
+  levelIndex = i; mode = "campaign"; lookIndex = i;
   loadMap(FW_LEVELS[i], sectorLook(i), loadout);
 }
 function loadMap(L, lookSet, loadout) {
@@ -1353,14 +1360,19 @@ function castRay(x, y, dx, dy) {
   return { dist: 64, mx, my, c: "#" };
 }
 
-function say(text) { messages.push({ text, t: 3.2 }); if (messages.length > 4) messages.shift(); }
+/* kind colours the line in the threat log: info, good, warn, threat, or a
+   threat family such as "spreading" */
+function say(text, kind = "info") {
+  messages.push({ text, kind, t: 4, at: stats ? stats.time : 0 });
+  if (messages.length > 4) messages.shift();
+}
 function flash(color, t) { screenFlash = { color, t }; }
 
 function tryOpen(d) {
   if (d.lock && !d.unlocked) {
     const key = { R: "k", B: "b", Y: "y" }[d.lock];
     if (!player.keys[key]) {
-      say(T("needKey", { c: T({ R: "red", B: "blue", Y: "yellow" }[d.lock]) }));
+      say(T("needKey", { c: T({ R: "red", B: "blue", Y: "yellow" }[d.lock]) }), "warn");
       Sound.play("denied");
       return;
     }
@@ -1376,10 +1388,10 @@ function use() {
   else if (hit.c === "M") openMail(hit.mx, hit.my);
   else if (hit.c === "U") {
     map[hit.my][hit.mx] = "Q"; stats.patched++;
-    say(T("patched")); Sound.play("weapon"); flash("rgba(74,222,128,.25)", 0.2); player.grinT = 1.2;
+    say(T("patched"), "good"); Sound.play("weapon"); flash("rgba(74,222,128,.25)", 0.2); player.grinT = 1.2;
   }
   else if (hit.c === "X") {
-    if (enemies.some(e => e.def.boss && !e.dead)) { say(T("exitLocked", { n: enemies.find(e => e.def.boss && !e.dead).hist.name })); Sound.play("denied"); return; }
+    if (enemies.some(e => e.def.boss && !e.dead)) { say(T("exitLocked", { n: enemies.find(e => e.def.boss && !e.dead).hist.name }), "warn"); Sound.play("denied"); return; }
     finishLevel();
   }
 }
@@ -1397,7 +1409,7 @@ function updateVulns(dt) {
     if (!out.length || blocked(out[0][0] + 0.5, out[0][1] + 0.5, 0.3) || hitsBody({}, out[0][0] + 0.5, out[0][1] + 0.5, 0.3)) continue;
     const w = spawnEnemy("w", out[0][0] + 0.5, out[0][1] + 0.5, true);
     w.awake = true; stats.total++;
-    if (!v.told) { v.told = true; say(T("vulnOpen")); }
+    if (!v.told) { v.told = true; say(T("vulnOpen"), "threat"); }
   }
 }
 function updateDoors(dt) {
@@ -1475,7 +1487,7 @@ function take(it) {
 function hasAmmo(w) { const def = WEAPONS[w]; return !def.ammo || player.ammo[def.ammo] > 0; }
 function selectWeapon(w) {
   if (!player || !player.weapons[w] || player.cur === w) return;
-  if (!hasAmmo(w)) { say(T("noAmmo")); return; }
+  if (!hasAmmo(w)) { say(T("noAmmo"), "warn"); return; }
   player.cur = w; player.cool = Math.max(player.cool, 0.2); Sound.play("click");
 }
 function cycleWeapon(dir) {
@@ -1489,7 +1501,7 @@ function fire() {
   if (p.cool > 0) return;
   const def = WEAPONS[p.cur];
   if (!hasAmmo(p.cur)) {
-    say(T("noAmmo"));
+    say(T("noAmmo"), "warn");
     for (let w = 2; w >= 0; w--) if (p.weapons[w] && hasAmmo(w)) { p.cur = w; break; }
     p.cool = 0.3; return;
   }
@@ -1546,7 +1558,7 @@ function updateScan(dt) {
   if (scan.t >= SCAN_TIME) {
     identified.add(e.def.key);
     scan = { e: null, t: 0 };
-    say(T("identified", { n: THREATS[e.def.key][lang][0] }));
+    say(T("identified", { n: THREATS[e.def.key][lang][0] }), (FW_THEME.threats[e.def.key] || {}).family || "info");
     Sound.play("key");
     meetThreat(e.def.key, e);
   }
@@ -1562,7 +1574,7 @@ function hurtEnemy(e, dmg) {
         const spot = freeSpotNear(e.x, e.y);
         if (spot) { const c = spawnEnemy("w", spot[0], spot[1], true); c.hist = e.hist; c.awake = true; stats.total++; n++; }
       }
-      if (n) say(T("split"));
+      if (n) say(T("split"), "threat");
     }
   }
   if (e.def.swarm) for (const o of enemies) if (o.def.swarm && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 10) wake(o);
@@ -1573,16 +1585,16 @@ function hurtEnemy(e, dmg) {
   if (e.hp <= 0) {
     e.dead = true; stats.kills++;
     comicPop("comicHit", SW / 2 + rand(-120, 120), VIEW_H / 2 + rand(-90, 30), ["#facc15", "#f472b6", "#38bdf8", "#4ade80"][Math.floor(Math.random() * 4)]);
-    say(T("removedMsg", { n: e.hist.name, y: e.hist.year }));
+    say(T("removedMsg", { n: e.hist.name, y: e.hist.year }), "good");
     if (!removed.has(e.hist.name)) { removed.add(e.hist.name); save(REMOVED_KEY, [...removed]); }
     if (mode === "survival") survival.score += e.def.boss ? 200 : 10;
-    if (e.def.boss) { Sound.play("bossDie"); if (mode === "campaign") say(T("bossDown", { n: e.hist.name })); flash("rgba(255,255,255,.5)", 0.5); }
+    if (e.def.boss) { Sound.play("bossDie"); if (mode === "campaign") say(T("bossDown", { n: e.hist.name }), "good"); flash("rgba(255,255,255,.5)", 0.5); }
     else Sound.play("die");
   }
 }
 function reveal(e) {
   e.disguised = false; e.awake = true; e.cd = 0.6;
-  say(T("reveal")); Sound.play("reveal");
+  say(T("reveal"), "threat"); Sound.play("reveal");
 }
 function hurtPlayer(amount, src) {
   const p = player;
@@ -1602,9 +1614,9 @@ function hurtPlayer(amount, src) {
   if (src && src.def.steals && !p.backup) {
     const taken = Math.min(p.ammo.sig, 4) + Math.min(p.ammo.cells, 15);
     p.ammo.sig = Math.max(0, p.ammo.sig - 4); p.ammo.cells = Math.max(0, p.ammo.cells - 15);
-    if (taken) say(T("ransom"));
+    if (taken) say(T("ransom"), "threat");
   }
-  if (src && src.def.wipes && !p.backup && p.armor > 0) { p.armor = 0; say(T("wiped")); }
+  if (src && src.def.wipes && !p.backup && p.armor > 0) { p.armor = 0; say(T("wiped"), "threat"); }
   if (src && src.def.popups && popups.length < 4) {
     const lines = T("popups");
     popups.push({ x: rand(40, SW - 300), y: rand(30, VIEW_H - 170), text: lines[Math.floor(Math.random() * lines.length)], t: 4, hue: Math.floor(rand(0, 360)) });
@@ -1653,7 +1665,7 @@ function updateEnemies(dt) {
         e.reportT = 3;
         let told = 0;
         for (const o of enemies) if (o !== e && !o.dead && !o.awake && Math.hypot(o.x - e.x, o.y - e.y) < 14) { wake(o); told++; }
-        if (told) { say(T("reported")); Sound.play("wake"); }
+        if (told) { say(T("reported"), "threat"); Sound.play("wake"); }
       }
     }
 
@@ -1699,13 +1711,13 @@ function updateEnemies(dt) {
     if (e.ch === "w" && !e.child && !e.replicated && e.t > 7 && alive < 40) {
       e.replicated = true;
       const spot = freeSpotNear(e.x, e.y);
-      if (spot) { const c = spawnEnemy("w", spot[0], spot[1], true); c.awake = true; stats.total++; say(T("wormCopy")); }
+      if (spot) { const c = spawnEnemy("w", spot[0], spot[1], true); c.awake = true; stats.total++; say(T("wormCopy"), "threat"); }
     }
     if (def.ransomNote && los) {
       e.noteT = (e.noteT ?? 6) - dt;
       if (e.noteT <= 0) {
         e.noteT = 14;
-        if (player.backup) say(T("backupSaved"));
+        if (player.backup) say(T("backupSaved"), "good");
         else if (!gm && !popups.some(w => w.ransom)) { popups.push({ ransom: true, t: 3.5 }); Sound.play("reveal"); }
       }
     }
@@ -1718,7 +1730,7 @@ function updateEnemies(dt) {
           const spot = freeSpotNear(e.x, e.y);
           if (spot) { const c = spawnEnemy(k ? "s" : "v", spot[0], spot[1], true); c.awake = true; stats.total++; n++; }
         }
-        if (n) say(T("summon"));
+        if (n) say(T("summon"), "threat");
       }
     }
   }
@@ -1929,10 +1941,12 @@ function drawWeapon() {
 }
 
 /* ============================================================= art styles */
-const STYLES = ["classic", "lego", "cgi", "ps2", "comic", "anaglyph"];
+const STYLES = ["classic", "original", "lego", "cgi", "ps2", "comic", "anaglyph"];
 let style = STYLES.includes(load("firewall3d.style", "classic")) ? load("firewall3d.style", "classic") : "classic";
+applyTheme();
 function setStyle(s) {
   style = s; save("firewall3d.style", s);
+  applyTheme();
   lastFrameA = null;
   if (player && state === "play") say(T("styleNow", { s: T("st_" + s).split("|")[0] }));
   applyText();
@@ -2298,6 +2312,185 @@ function drawMap() {
   sctx.lineTo(px + Math.cos(player.a - 2.5) * size * 0.7, py + Math.sin(player.a - 2.5) * size * 0.7);
   sctx.fill();
 }
+
+/* ===================================================== neon dashboard (redesign phase 2) */
+const PAL = FW_THEME.palette;
+const FONT_D = '"Chakra Petch", "IBM Plex Sans", system-ui, sans-serif';
+const FONT_M = '"IBM Plex Mono", ui-monospace, Consolas, monospace';
+const FONT_T = '"IBM Plex Sans", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
+function famOf(key) { const t = FW_THEME.threats[key]; return t ? FW_THEME.families[t.family] : null; }
+function famColor(key) { const f = famOf(key); return f ? PAL[f.color] : PAL.mute; }
+function kindColor(kind) {
+  if (FW_THEME.families[kind]) return PAL[FW_THEME.families[kind].color];
+  return { good: PAL.green, warn: PAL.amber, threat: PAL.red }[kind] || PAL.ink;
+}
+function neonGlow(color, blur, fn) { sctx.save(); sctx.shadowColor = color; sctx.shadowBlur = blur; fn(); sctx.restore(); }
+function segments(x, y, n, on, color, w = 14, h = 11) {
+  for (let i = 0; i < n; i++) {
+    if (i < on) neonGlow(color, 6, () => { sctx.fillStyle = color; sctx.fillRect(x + i * (w + 3), y, w, h); });
+    else { sctx.fillStyle = "#16214a"; sctx.fillRect(x + i * (w + 3), y, w, h); }
+  }
+}
+function hudText(text, x, y, font, color, align = "left") { sctx.font = font; sctx.fillStyle = color; sctx.textAlign = align; sctx.fillText(text, x, y); sctx.textAlign = "left"; }
+function drawHudNeon() {
+  const p = player, y0 = VIEW_H, def = WEAPONS[p.cur];
+  const bg = sctx.createLinearGradient(0, y0, 0, SH);
+  bg.addColorStop(0, "#081028"); bg.addColorStop(1, "#03050c");
+  sctx.fillStyle = bg; sctx.fillRect(0, y0, SW, SH - y0);
+  neonGlow(PAL.cyan, 10, () => { sctx.fillStyle = PAL.cyan; sctx.fillRect(0, y0, SW, 2); });
+  sctx.fillStyle = "#16214a"; for (const x of [252, 388, 516]) sctx.fillRect(x, y0 + 12, 1, 56);
+  // integrity and firewall, as segmented meters
+  const hpCol = gm ? PAL.amber : p.hp > 50 ? PAL.cyan : p.hp > 25 ? PAL.amber : PAL.red;
+  hudText(T("hudHealth"), 16, y0 + 22, `500 10px ${FONT_M}`, PAL.mute);
+  hudText(gm ? "GM" : p.hp + "%", 236, y0 + 23, `700 17px ${FONT_D}`, hpCol, "right");
+  segments(16, y0 + 29, 12, Math.ceil(clamp(p.hp, 0, 100) / 100 * 12), hpCol);
+  hudText(T("hudArmor"), 16, y0 + 56, `500 10px ${FONT_M}`, PAL.mute);
+  hudText(p.armor + "%", 236, y0 + 57, `700 17px ${FONT_D}`, PAL.violet, "right");
+  segments(16, y0 + 62, 12, Math.ceil(clamp(p.armor, 0, 200) / 200 * 12), PAL.violet, 14, 8);
+  drawFaceNeon(320, y0 + 40);
+  // weapon, ammo and slots
+  hudText(T("w_" + def.key), 402, y0 + 22, `500 10px ${FONT_M}`, PAL.mute);
+  hudText(def.ammo ? String(p.ammo[def.ammo]) : "∞", 402, y0 + 50, `700 26px ${FONT_D}`, PAL.ink);
+  for (let i = 0; i < 3; i++) {
+    const x = 460 + i * 17, on = p.cur === i, have = p.weapons[i];
+    sctx.strokeStyle = on ? PAL.cyan : have ? "#2b3f7a" : "#16214a"; sctx.lineWidth = 1.5; sctx.strokeRect(x, y0 + 36, 13, 16);
+    hudText(String(i + 1), x + 6.5, y0 + 48, `700 11px ${FONT_M}`, on ? PAL.cyan : have ? PAL.mute : "#2b3f7a", "center");
+  }
+  segments(402, y0 + 62, 8, def.ammo ? Math.ceil(clamp(p.ammo[def.ammo] / AMMO_MAX[def.ammo], 0, 1) * 8) : 8, PAL.blue, 10, 6);
+  // keys, then threats removed (or the wave)
+  const kc = { k: PAL.red, b: PAL.blue, y: PAL.amber };
+  ["k", "b", "y"].forEach((k, i) => {
+    const x = 530 + i * 16;
+    sctx.strokeStyle = kc[k]; sctx.lineWidth = 1.5; sctx.strokeRect(x, y0 + 12, 11, 15);
+    if (p.keys[k]) neonGlow(kc[k], 8, () => { sctx.fillStyle = kc[k]; sctx.fillRect(x + 2, y0 + 14, 7, 11); });
+  });
+  if (mode === "survival") {
+    hudText(`${T("hudWave")} ${survival.wave}`, 530, y0 + 47, `700 15px ${FONT_D}`, PAL.ink);
+    hudText(`${T("score")} ${survival.score}`, 530, y0 + 66, `500 10px ${FONT_M}`, PAL.amber);
+  } else {
+    hudText(T("hudKills"), 530, y0 + 44, `500 10px ${FONT_M}`, PAL.mute);
+    hudText(`${stats.kills}/${stats.total}`, 626, y0 + 45, `700 14px ${FONT_D}`, PAL.ink, "right");
+    segments(530, y0 + 52, 8, Math.round(stats.kills / Math.max(1, stats.total) * 8), PAL.amber, 9, 9);
+  }
+}
+/* the CPU face, in neon: it still winces, grins and sweats */
+function drawFaceNeon(cx, cy) {
+  const p = player, g = sctx;
+  const col = gm ? PAL.amber : p.hp > 50 ? PAL.cyan : p.hp > 25 ? PAL.amber : PAL.red;
+  g.fillStyle = "#2b3f7a";
+  for (let i = 0; i < 5; i++) {
+    g.fillRect(cx - 18 + i * 8, cy - 33, 3, 5); g.fillRect(cx - 18 + i * 8, cy + 28, 3, 5);
+    g.fillRect(cx - 33, cy - 18 + i * 8, 5, 3); g.fillRect(cx + 28, cy - 18 + i * 8, 5, 3);
+  }
+  g.fillStyle = "#0b1124"; g.fillRect(cx - 27, cy - 27, 54, 54);
+  neonGlow(col, 12, () => {
+    g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(cx - 24, cy - 24, 48, 48);
+    g.fillStyle = col;
+    const ex = p.look * 3;
+    if (p.hp <= 0) {
+      g.lineWidth = 3;
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 10 - 4, cy - 10); g.lineTo(cx + s * 10 + 4, cy - 2); g.moveTo(cx + s * 10 + 4, cy - 10); g.lineTo(cx + s * 10 - 4, cy - 2); g.stroke(); }
+    } else if (p.hurtT > 0) { g.fillRect(cx - 15, cy - 6, 10, 3); g.fillRect(cx + 5, cy - 6, 10, 3); }
+    else { g.fillRect(cx - 13 + ex, cy - 10, 6, 7); g.fillRect(cx + 7 + ex, cy - 10, 6, 7); }
+    g.lineWidth = 3; g.beginPath();
+    if (p.grinT > 0) g.arc(cx, cy + 4, 10, 0.15 * Math.PI, 0.85 * Math.PI);
+    else if (p.hurtT > 0 || p.hp <= 30) g.arc(cx, cy + 16, 8, 1.15 * Math.PI, 1.85 * Math.PI);
+    else { g.moveTo(cx - 8, cy + 10); g.lineTo(cx + 8, cy + 10); }
+    g.stroke();
+  });
+  if (p.hp <= 30 && p.hp > 0) { g.fillStyle = PAL.cyan; g.fillRect(cx + 18, cy - 16, 3, 6); }
+}
+/* the threat log: timestamped lines, coloured by what happened */
+function drawFeed() {
+  if (!messages.length) return;
+  const lines = messages.map(m => ({ m, time: `${String(Math.floor(m.at / 60)).padStart(2, "0")}:${String(Math.floor(m.at % 60)).padStart(2, "0")}` }));
+  sctx.font = `500 12px ${FONT_M}`;
+  const tw = sctx.measureText("00:00").width;
+  sctx.font = `600 13px ${FONT_T}`;
+  const w = Math.min(SW * 0.62, 24 + tw + Math.max(...lines.map(l => sctx.measureText(l.m.text).width)));
+  const h = 12 + lines.length * 19;
+  const alpha = Math.min(1, Math.max(...messages.map(m => m.t)) * 2);
+  sctx.globalAlpha = alpha;
+  sctx.fillStyle = "rgba(4,7,18,.78)"; sctx.fillRect(10, 10, w, h);
+  sctx.fillStyle = PAL.cyan; sctx.fillRect(10, 10, 2, h);
+  lines.forEach(({ m, time }, i) => {
+    sctx.globalAlpha = Math.min(1, m.t * 2) * alpha;
+    hudText(time, 20, 27 + i * 19, `500 12px ${FONT_M}`, "#5d6f99");
+    hudText(m.text, 26 + tw, 27 + i * 19, `600 13px ${FONT_T}`, kindColor(m.kind));
+  });
+  sctx.globalAlpha = 1;
+}
+function drawCrosshair() {
+  neonGlow(PAL.cyan, 6, () => {
+    sctx.strokeStyle = PAL.cyan; sctx.lineWidth = 2;
+    const cx = SW / 2, cy = VIEW_H / 2, c = 8;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      sctx.beginPath(); sctx.moveTo(cx + sx * c, cy + sy * 3); sctx.lineTo(cx + sx * c, cy + sy * c); sctx.lineTo(cx + sx * 3, cy + sy * c); sctx.stroke();
+    }
+  });
+}
+/* the scan label: family glyph and colour, name and year, threat meter */
+function drawTargetNeon() {
+  if (popups.some(w => w.ransom)) return;
+  const best = crosshairTarget();
+  if (!best) return;
+  const known = identified.has(best.def.key), fam = famOf(best.def.key), col = known ? famColor(best.def.key) : PAL.mute;
+  const label = known ? `${best.hist.name} · ${best.hist.year}` : `??? · ${T("scanning")}`;
+  sctx.font = `600 13px ${FONT_M}`;
+  const w = sctx.measureText(label).width + (known ? 72 : 34), x = SW / 2 - w / 2, y = VIEW_H / 2 + 18;
+  sctx.fillStyle = "rgba(4,7,18,.85)"; sctx.fillRect(x, y, w, 24);
+  sctx.strokeStyle = col; sctx.lineWidth = 1.5; sctx.strokeRect(x + 0.5, y + 0.5, w - 1, 23);
+  hudText(known && fam ? fam.glyph : "?", x + 13, y + 17, `700 13px ${FONT_T}`, col, "center");
+  hudText(label, x + 24, y + 17, `600 13px ${FONT_M}`, PAL.ink);
+  if (known) {
+    const lv = (FW_THEME.threats[best.def.key] || { level: 0 }).level;
+    for (let i = 0; i < 4; i++) { sctx.fillStyle = i < lv ? col : "#26335c"; sctx.fillRect(x + w - 40 + i * 8, y + 8, 5, 9); }
+  } else if (scan.e === best) {
+    neonGlow(PAL.cyan, 6, () => { sctx.fillStyle = PAL.cyan; sctx.fillRect(x, y + 24, w * Math.min(1, scan.t / SCAN_TIME), 3); });
+  }
+}
+function drawPromptNeon() {
+  const hit = castRay(player.x, player.y, Math.cos(player.a), Math.sin(player.a));
+  if (hit.dist > 1.6 || !"MXU".includes(hit.c)) return;
+  const text = T(hit.c === "M" ? "promptMail" : hit.c === "U" ? "promptPatch" : "promptExit");
+  sctx.font = `600 14px ${FONT_T}`;
+  const w = sctx.measureText(text).width + 40, x = SW / 2 - w / 2, y = VIEW_H - 76;
+  sctx.fillStyle = "rgba(4,7,18,.85)"; sctx.fillRect(x, y, w, 28);
+  sctx.strokeStyle = PAL.amber; sctx.lineWidth = 1.5; sctx.strokeRect(x + 0.5, y + 0.5, w - 1, 27);
+  hudText("E", x + 14, y + 19, `700 13px ${FONT_M}`, PAL.amber, "center");
+  hudText(text, x + 26, y + 19, `600 14px ${FONT_T}`, PAL.ink);
+}
+function drawBossBarNeon() {
+  const b = enemies.find(e => e.def.boss && !e.dead && e.awake);
+  if (!b) return;
+  const w = 320, x = SW / 2 - w / 2, y = VIEW_H - 36, frac = clamp(b.hp / (b.def.hp * (b.hpScale || 1)), 0, 1);
+  sctx.fillStyle = "rgba(4,7,18,.85)"; sctx.fillRect(x - 8, y - 6, w + 16, 32);
+  hudText(`▲ ${b.hist.name} · ${b.hist.year}`, x, y + 7, `700 12px ${FONT_D}`, PAL.red);
+  hudText(FW_THEME.levels[4][lang] || FW_THEME.levels[4].en, x + w, y + 7, `500 10px ${FONT_M}`, PAL.mute, "right");
+  sctx.fillStyle = "#2a0d18"; sctx.fillRect(x, y + 13, w, 7);
+  neonGlow(PAL.red, 10, () => { sctx.fillStyle = PAL.red; sctx.fillRect(x, y + 13, w * frac, 7); });
+}
+function drawMapNeon() {
+  const size = Math.min(300 / mapW, 300 / mapH), ox = SW - mapW * size - 12, oy = 12;
+  sctx.fillStyle = "rgba(4,7,18,.85)"; sctx.fillRect(ox - 6, oy - 6, mapW * size + 12, mapH * size + 12);
+  sctx.strokeStyle = PAL.line; sctx.lineWidth = 1; sctx.strokeRect(ox - 5.5, oy - 5.5, mapW * size + 11, mapH * size + 11);
+  const col = { R: PAL.red, B: PAL.blue, Y: PAL.amber, D: "#4d6bb3", X: PAL.green, M: PAL.cyan, N: "#3a4a75", U: PAL.red, Q: PAL.green };
+  for (let y = 0; y < mapH; y++) for (let x = 0; x < mapW; x++) {
+    if (!seen[y * mapW + x]) continue;
+    const c = map[y][x];
+    sctx.fillStyle = c === "." ? "#0c1633" : col[c] || "#1f3a7a";
+    sctx.fillRect(ox + x * size, oy + y * size, size - 0.5, size - 0.5);
+  }
+  const px = ox + player.x * size, py = oy + player.y * size;
+  neonGlow(PAL.cyan, 8, () => {
+    sctx.fillStyle = PAL.cyan; sctx.beginPath();
+    sctx.moveTo(px + Math.cos(player.a) * size, py + Math.sin(player.a) * size);
+    sctx.lineTo(px + Math.cos(player.a + 2.5) * size * 0.7, py + Math.sin(player.a + 2.5) * size * 0.7);
+    sctx.lineTo(px + Math.cos(player.a - 2.5) * size * 0.7, py + Math.sin(player.a - 2.5) * size * 0.7);
+    sctx.fill();
+  });
+}
+
 function present() {
   render();
   if (PRESENT[style]) PRESENT[style]();
@@ -2305,21 +2498,23 @@ function present() {
   sctx.imageSmoothingEnabled = false;
   if (screenFlash.t > 0) { sctx.fillStyle = screenFlash.color; sctx.fillRect(0, 0, SW, VIEW_H); }
   for (const w of popups) (w.ransom ? drawRansomNote : drawPopup)(w);
-  if (state === "play") { drawHitMarkers(); drawBossBar(); }
-  if (state === "play") {
+  const neonUI = theme === "neon";
+  if (state === "play") { drawHitMarkers(); (neonUI ? drawBossBarNeon : drawBossBar)(); }
+  if (state === "play" && neonUI) drawCrosshair();
+  else if (state === "play") {
     sctx.fillStyle = "rgba(255,255,255,.7)";
     sctx.fillRect(SW / 2 - 1, VIEW_H / 2 - 6, 2, 4); sctx.fillRect(SW / 2 - 1, VIEW_H / 2 + 2, 2, 4);
     sctx.fillRect(SW / 2 - 6, VIEW_H / 2 - 1, 4, 2); sctx.fillRect(SW / 2 + 2, VIEW_H / 2 - 1, 4, 2);
   }
-  if (state === "play") { drawTarget(); drawPrompt(); }
-  if (showMap) drawMap();
-  drawMessages();
-  drawHud();
+  if (state === "play") { (neonUI ? drawTargetNeon : drawTarget)(); (neonUI ? drawPromptNeon : drawPrompt)(); }
+  if (showMap) (neonUI ? drawMapNeon : drawMap)();
+  (neonUI ? drawFeed : drawMessages)();
+  (neonUI ? drawHudNeon : drawHud)();
   if (gm) {
     sctx.font = "bold 12px ui-monospace, Consolas, monospace"; sctx.textAlign = "right";
     const t = T("gmBadge"), w = sctx.measureText(t).width + 14;
     sctx.fillStyle = "rgba(5,8,12,.75)"; sctx.fillRect(SW - w - 8, VIEW_H - 26, w, 20);
-    sctx.fillStyle = "#facc15"; sctx.fillText(t, SW - 15, VIEW_H - 11);
+    sctx.fillStyle = theme === "neon" ? PAL.amber : "#facc15"; sctx.fillText(t, SW - 15, VIEW_H - 11);
     sctx.textAlign = "left";
   }
 }
@@ -2377,6 +2572,7 @@ const UPGRADES = {
 };
 const WAVE_KINDS = ["v", "w", "s", "o", "t", "d", "n", "r", "l", "m", "x"];
 function startSurvival() {
+  lookIndex = 3;
   phoneFullscreen();
   loadMap(FW_ARENA, sectorLook(3), { hp: 100, armor: 50, weapons: [true, true, true], ammo: { sig: 20, cells: 80 }, cur: 1 });
   mode = "survival"; levelIndex = -1;
@@ -2447,12 +2643,12 @@ function judgeMail(saysPhish) {
 function closeMail() {
   const m = mail.m;
   state = "play"; hideOverlay(); grabPointer();
-  if (mail.right) { player.armor = Math.min(200, player.armor + 25); player.grinT = 1.5; say(T("rewardRight")); flash("rgba(74,222,128,.25)", 0.2); }
+  if (mail.right) { player.armor = Math.min(200, player.armor + 25); player.grinT = 1.5; say(T("rewardRight"), "good"); flash("rgba(74,222,128,.25)", 0.2); }
   else if (m.phish) {                          // opened a phishing email: a Trojan walks in
     const spot = freeSpotNear(player.x, player.y);
     if (spot) { const t = spawnEnemy("t", spot[0], spot[1], true); t.disguised = false; t.awake = true; t.cd = 1; stats.total++; }
-    say(T("phishOpened")); Sound.play("reveal"); flash("rgba(220,30,30,.3)", 0.25);
-  } else say(T("safeReported"));
+    say(T("phishOpened"), "threat"); Sound.play("reveal"); flash("rgba(220,30,30,.3)", 0.25);
+  } else say(T("safeReported"), "warn");
   mail = null;
 }
 function mailHtml(m) {
@@ -2917,7 +3113,7 @@ async function sha256(text) {
 }
 function setGM(on) {
   gm = on; save(GM_KEY, on);
-  if (player && state !== "menu") say(T(on ? "gmOnMsg" : "gmOffMsg"));
+  if (player && state !== "menu") say(T(on ? "gmOnMsg" : "gmOffMsg"), "warn");
   if (on) Sound.play("weapon");
   applyText();
 }
