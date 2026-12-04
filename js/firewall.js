@@ -690,6 +690,239 @@ function applyTheme() {
 }
 function sectorLook(i) { return THEMES[theme][i] || LEVEL_LOOK[i] || LEVEL_LOOK[0]; }
 
+/* ================================================ neon theme (redesign phases 3-5)
+   Every sector is dark, so the parts painted with emit() (light strips, traces,
+   LEDs, screens) glow through the fog. Red only marks danger: locked red doors,
+   the kernel's core and open vulnerabilities. */
+const NP = FW_THEME.palette;
+function neonFrame(g, edge) {
+  g.fillStyle = edge; g.fillRect(0, 0, 64, 1); g.fillRect(0, 0, 1, 64);
+  g.fillStyle = "#000"; g.fillRect(0, 63, 64, 1); g.fillRect(63, 0, 1, 64);
+}
+function grain(g, r, n = 40) {
+  for (let i = 0; i < n; i++) { g.fillStyle = `rgba(255,255,255,${(r() * 0.05).toFixed(3)})`; g.fillRect(r() * 64 | 0, r() * 64 | 0, 2 + (r() * 8 | 0), 1); }
+}
+function traces(c, r, n, color) {
+  c.strokeStyle = color; c.fillStyle = color; c.lineWidth = 1;
+  for (let i = 0; i < n; i++) {
+    let x = Math.floor(r() * 14) * 4 + 4.5, y = Math.floor(r() * 14) * 4 + 4.5;
+    c.beginPath(); c.moveTo(x, y);
+    for (let s = 0; s < 3; s++) {
+      if (r() < 0.5) x = clamp(x + (r() < 0.5 ? -1 : 1) * (8 + Math.floor(r() * 3) * 4), 4.5, 59.5);
+      else y = clamp(y + (r() < 0.5 ? -1 : 1) * (8 + Math.floor(r() * 3) * 4), 4.5, 59.5);
+      c.lineTo(x, y);
+    }
+    c.stroke(); c.fillRect(x - 1.5, y - 1.5, 3, 3);
+  }
+}
+function hexPath(c, cx, cy) {
+  c.beginPath();
+  for (const [dx, dy] of [[-7, 0], [-3.5, -6], [3.5, -6], [7, 0], [3.5, 6], [-3.5, 6]]) c.lineTo(cx + dx, cy + dy);
+  c.closePath();
+}
+function hexGrid(c, fn) { for (let row = 0; row <= 4; row++) for (let col = -1; col <= 4; col++) fn(col * 16 + (row % 2 ? 8 : 0), row * 16); }
+
+/* the main panel of a sector: a mailbox wall, routing traces or the kernel core */
+function texNeonPanel(base, glow, motif) {
+  return (g, r, emit) => {
+    g.fillStyle = base; g.fillRect(0, 0, 64, 64); grain(g, r);
+    g.fillStyle = "rgba(255,255,255,.04)"; g.fillRect(3, 3, 58, 26);
+    g.strokeStyle = "rgba(0,0,0,.55)"; g.strokeRect(2.5, 2.5, 59, 59);
+    if (motif === "mail") {
+      g.fillStyle = "rgba(255,255,255,.06)"; g.fillRect(16, 18, 32, 24);
+      emit(c => {
+        c.strokeStyle = glow; c.lineWidth = 1.5; c.strokeRect(20.5, 22.5, 23, 16);
+        c.beginPath(); c.moveTo(20.5, 22.5); c.lineTo(32, 32); c.lineTo(43.5, 22.5); c.stroke();
+        c.fillStyle = glow; c.fillRect(0, 58, 64, 2);
+        for (const x of [6, 54]) c.fillRect(x, 8, 4, 2);
+      });
+    } else if (motif === "trace") {
+      emit(c => traces(c, r, 6, glow));
+      emit(c => { c.fillStyle = glow; c.fillRect(0, 31, 3, 2); c.fillRect(61, 31, 3, 2); });
+    } else if (motif === "kernel") {
+      emit(c => traces(c, r, 4, glow));
+      g.fillStyle = "#000"; g.fillRect(22, 22, 20, 20);
+      emit(c => { c.strokeStyle = NP.red; c.lineWidth = 1; c.strokeRect(24.5, 24.5, 15, 15); c.fillStyle = NP.red; c.fillRect(30, 30, 4, 4); });
+    }
+    neonFrame(g, "rgba(255,255,255,.12)");
+  };
+}
+/* a server rack or a switch full of ports, with glowing link lights */
+function texNeonRack(base, leds, ports) {
+  return (g, r, emit) => {
+    g.fillStyle = base; g.fillRect(0, 0, 64, 64);
+    for (let y = 3; y < 61; y += 8) {
+      g.fillStyle = "#05060c"; g.fillRect(4, y, 56, 7);
+      g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(4, y, 56, 1);
+      if (ports) for (let x = 8; x < 58; x += 6) { g.fillStyle = "#1b2040"; g.fillRect(x, y + 2, 4, 4); }
+      else for (let x = 32; x < 58; x += 4) { g.fillStyle = "#121526"; g.fillRect(x, y + 2, 2, 3); }
+      emit(c => {
+        if (ports) for (let x = 8; x < 58; x += 6) { if (r() < 0.6) { c.fillStyle = leds[r() * leds.length | 0]; c.fillRect(x + 1, y + 1, 2, 1); } }
+        else for (let i = 0; i < 4; i++) { c.fillStyle = leds[r() * leds.length | 0]; c.fillRect(7 + i * 5, y + 3, 2, 2); }
+      });
+    }
+    g.fillStyle = "#1a1f38"; g.fillRect(0, 0, 3, 64); g.fillRect(61, 0, 3, 64);
+    emit(c => { c.fillStyle = leds[0]; c.fillRect(1, 0, 1, 64); });
+    neonFrame(g, "rgba(255,255,255,.1)");
+  };
+}
+/* the firewall itself: an energy lattice of hexagons */
+function texNeonShield(base, glow, core) {
+  return (g, r, emit) => {
+    g.fillStyle = base; g.fillRect(0, 0, 64, 64);
+    const grad = g.createLinearGradient(0, 64, 0, 0);
+    grad.addColorStop(0, hexA(glow, 0.28)); grad.addColorStop(1, hexA(glow, 0));
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    emit(c => { c.strokeStyle = glow; c.lineWidth = 1; hexGrid(c, (x, y) => { hexPath(c, x, y); c.stroke(); }); });
+    if (core) emit(c => { c.fillStyle = core; hexGrid(c, (x, y) => { if (r() < 0.08) { hexPath(c, x, y); c.globalAlpha = 0.5; c.fill(); c.globalAlpha = 1; } }); });
+  };
+}
+/* streaming data */
+function texNeonCode(base, glow) {
+  return (g, r, emit) => {
+    g.fillStyle = base; g.fillRect(0, 0, 64, 64);
+    g.font = "bold 7px monospace";
+    const bright = [];
+    for (let y = 7; y < 64; y += 8) for (let x = 1; x < 62; x += 5) {
+      const ch = r() < 0.5 ? "0" : "1";
+      if (r() < 0.14) bright.push([ch, x, y]);
+      else { g.fillStyle = hexA(glow, 0.18 + r() * 0.3); g.fillText(ch, x, y); }
+    }
+    emit(c => { c.font = "bold 7px monospace"; c.fillStyle = glow; for (const [ch, x, y] of bright) c.fillText(ch, x, y); });
+    neonFrame(g, "rgba(255,255,255,.1)");
+  };
+}
+/* a SOC wall screen: a live chart and a bar of alerts */
+function texNeonScreen(base, glow) {
+  return (g, r, emit) => {
+    g.fillStyle = base; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = "#010309"; g.fillRect(5, 6, 54, 36);
+    g.fillStyle = hexA(glow, 0.12); for (let y = 12; y < 42; y += 6) g.fillRect(6, y, 52, 1);
+    emit(c => {
+      c.strokeStyle = glow; c.lineWidth = 1; c.strokeRect(5.5, 6.5, 53, 35);
+      c.beginPath(); let y = 32; c.moveTo(8, y);
+      for (let x = 12; x <= 56; x += 4) { y = clamp(y + (r() - 0.45) * 12, 11, 38); c.lineTo(x, y); }
+      c.stroke();
+    });
+    emit(c => {
+      for (let i = 0; i < 8; i++) { const h = 3 + r() * 9; c.fillStyle = i === 5 ? NP.red : i === 2 ? NP.amber : glow; c.fillRect(8 + i * 6, 58 - h, 4, h); }
+    });
+    neonFrame(g, "rgba(255,255,255,.12)");
+  };
+}
+/* doors part in the middle; locked ones carry a glowing band in the key colour */
+function texNeonDoor(lock) {
+  return (g, r, emit) => {
+    const col = lock || NP.cyan;
+    g.fillStyle = "#0d1430"; g.fillRect(0, 0, 64, 64);
+    for (let x = 6; x < 64; x += 10) { g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect(x, 0, 1, 64); }
+    g.fillStyle = "#05070f"; g.fillRect(31, 0, 2, 64);
+    emit(c => {
+      c.fillStyle = col;
+      c.fillRect(2, 0, 2, 64); c.fillRect(60, 0, 2, 64);
+      if (lock) {
+        c.fillRect(4, 28, 25, 3); c.fillRect(35, 28, 25, 3);
+        c.fillRect(27, 24, 10, 10); c.fillStyle = "#05070f"; c.fillRect(31, 27, 2, 4);
+        c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.arc(32, 24, 3.5, Math.PI, 0); c.stroke();
+      } else {
+        for (const s of [-1, 1]) { c.beginPath(); c.moveTo(32 + s * 3, 26); c.lineTo(32 + s * 9, 32); c.lineTo(32 + s * 3, 38); c.lineTo(32 + s * 5, 38); c.lineTo(32 + s * 11, 32); c.lineTo(32 + s * 5, 26); c.fill(); }
+      }
+    });
+    neonFrame(g, "rgba(255,255,255,.15)");
+  };
+}
+function texNeonExit(g, r, emit) {
+  g.fillStyle = "#07120f"; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = "#010604"; g.fillRect(8, 8, 48, 34);
+  emit(c => {
+    c.strokeStyle = NP.green; c.lineWidth = 1; c.strokeRect(8.5, 8.5, 47, 33);
+    c.fillStyle = NP.green; c.font = "bold 8px monospace"; c.fillText("REBOOT", 15, 20);
+    c.lineWidth = 2; c.beginPath(); c.arc(32, 30, 5, -Math.PI * 0.3, Math.PI * 1.3); c.stroke();
+    c.beginPath(); c.moveTo(32, 23); c.lineTo(32, 30); c.stroke();
+    c.fillRect(10, 52, 44, 2);
+  });
+  neonFrame(g, "rgba(255,255,255,.12)");
+}
+function texNeonMail(done) {
+  return (g, r, emit) => {
+    g.fillStyle = "#0a1430"; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = "#020510"; g.fillRect(8, 8, 48, 36);
+    emit(c => {
+      c.strokeStyle = done ? NP.green : NP.cyan; c.lineWidth = 1; c.strokeRect(8.5, 8.5, 47, 35);
+      if (done) { c.lineWidth = 3; c.beginPath(); c.moveTo(22, 26); c.lineTo(29, 33); c.lineTo(43, 18); c.stroke(); }
+      else {
+        c.lineWidth = 1.5; c.strokeRect(18.5, 16.5, 27, 18);
+        c.beginPath(); c.moveTo(18.5, 16.5); c.lineTo(32, 27); c.lineTo(45.5, 16.5); c.stroke();
+        c.fillStyle = NP.amber; c.beginPath(); c.arc(46, 16, 4, 0, TAU); c.fill();
+      }
+      c.fillStyle = done ? NP.green : NP.cyan; c.font = "bold 7px monospace"; c.fillText(done ? " DONE" : " MAIL", 18, 56);
+    });
+    neonFrame(g, "rgba(255,255,255,.12)");
+  };
+}
+function texNeonVuln(patched) {
+  return (g, r, emit) => {
+    texNeonPanel("#0a0c1c", NP.violet, "trace")(g, r, emit);
+    g.fillStyle = "#000"; g.fillRect(16, 8, 32, 42);
+    if (patched) emit(c => {
+      c.fillStyle = NP.green; c.fillRect(29, 14, 6, 26); c.fillRect(19, 24, 26, 6);
+      c.font = "bold 7px monospace"; c.fillText("PATCHED", 12, 58);
+    });
+    else emit(c => {
+      c.strokeStyle = NP.red; c.lineWidth = 2; c.lineJoin = "bevel";
+      c.beginPath(); c.moveTo(30, 8); c.lineTo(36, 20); c.lineTo(26, 30); c.lineTo(38, 40); c.lineTo(31, 50); c.stroke();
+      c.fillStyle = NP.red; c.font = "bold 7px monospace"; c.fillText("CVE!", 21, 58);
+    });
+  };
+}
+function texNeonFloor(base, line, glow, hex) {
+  return (g, r, emit) => {
+    g.fillStyle = base; g.fillRect(0, 0, 64, 64);
+    if (hex) {
+      g.strokeStyle = line; g.lineWidth = 1; hexGrid(g, (x, y) => { hexPath(g, x, y); g.stroke(); });
+      emit(c => { c.fillStyle = glow; hexGrid(c, (x, y) => { if (r() < 0.12) c.fillRect(x - 1, y - 1, 2, 2); }); });
+    } else {
+      g.fillStyle = line; g.fillRect(0, 0, 64, 1); g.fillRect(0, 0, 1, 64); g.fillRect(0, 32, 64, 1); g.fillRect(32, 0, 1, 64);
+      emit(c => { c.fillStyle = glow; c.fillRect(0, 0, 3, 1); c.fillRect(61, 0, 3, 1); c.fillRect(0, 0, 1, 3); c.fillRect(0, 61, 1, 3); });
+    }
+  };
+}
+function texNeonCeil(base, glow) {
+  return (g, r, emit) => {
+    g.fillStyle = base; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = "#000"; g.fillRect(0, 0, 64, 1); g.fillRect(0, 0, 1, 64);
+    g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect(4, 26, 56, 12);
+    emit(c => { c.fillStyle = glow; c.fillRect(6, 30, 52, 3); });
+  };
+}
+function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+
+const NEON_SHARED = [
+  texFrom(texNeonDoor(null), 5), texFrom(texNeonDoor(NP.red), 6), texFrom(texNeonDoor(NP.blue), 7), texFrom(texNeonDoor(NP.amber), 8),
+  texFrom(texNeonExit), texFrom(texNeonMail(false)), texFrom(texNeonMail(true)), texFrom(texNeonVuln(false), 12), texFrom(texNeonVuln(true), 12)
+];
+function neonSector(i, walls, floor, ceil, fog) {
+  return { walls: walls.concat(NEON_SHARED), floor: texFrom(floor, 90 + i), ceil: texFrom(ceil, 95 + i), fog, fogRGB: FW_THEME.sectors[i].fog, splitDoors: true };
+}
+THEMES.neon = [
+  // 1 Mail relay: navy and cyan, envelopes along the walls
+  neonSector(0, [texFrom(texNeonPanel("#0b1734", NP.cyan, "mail"), 51), texFrom(texNeonRack("#0c1530", [NP.cyan, NP.blue, NP.green]), 52),
+    texFrom(texNeonShield("#0a0f2a", NP.violet), 53), texFrom(texNeonCode("#081230", NP.cyan), 54)],
+    texNeonFloor("#070d20", "#13234a", NP.cyan), texNeonCeil("#060a18", "#7fdcff"), 1),
+  // 2 Core switch: violet, a hex floor and racks of blinking ports
+  neonSector(1, [texFrom(texNeonPanel("#150d2e", NP.violet, "trace"), 61), texFrom(texNeonRack("#120b28", [NP.violet, NP.green, NP.amber], true), 62),
+    texFrom(texNeonShield("#0e0824", NP.violet), 63), texFrom(texNeonCode("#110a28", NP.violet), 64)],
+    texNeonFloor("#0b0820", "#261a52", NP.violet, true), texNeonCeil("#08061a", "#c9a3ff"), 0.9),
+  // 3 Kernel core: near black, violet traces, red only at the core
+  neonSector(2, [texFrom(texNeonPanel("#0a0612", NP.violet, "kernel"), 71), texFrom(texNeonRack("#0a0614", [NP.violet, NP.red]), 72),
+    texFrom(texNeonShield("#07040e", NP.violet, NP.red), 73), texFrom(texNeonCode("#08040f", NP.red), 74)],
+    texNeonFloor("#06040c", "#1e1236", NP.red, true), texNeonCeil("#040208", "#b26bff"), 0.75),
+  // 4 SOC war room (endless mode): wall screens and racks
+  neonSector(3, [texFrom(texNeonPanel("#081428", NP.cyan, "trace"), 81), texFrom(texNeonRack("#0a1428", [NP.cyan, NP.green, NP.amber]), 82),
+    texFrom(texNeonScreen("#0a1630", NP.cyan), 83), texFrom(texNeonCode("#071229", NP.green), 84)],
+    texNeonFloor("#060d1e", "#11264a", NP.cyan), texNeonCeil("#050a16", "#7fdcff"), 0.85)
+];
+
 /* ================================================================ sprites */
 function spriteFrom(draw) {
   const c = makeCanvas(64, 64), g = c.getContext("2d");
