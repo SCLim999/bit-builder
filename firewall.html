@@ -9,26 +9,36 @@
 </head>
 <body class="fw">
 
-<header class="topbar">
-  <div class="brand">
-    <span class="logo">&#9762;</span>
+<header class="topbar mh-bar">
+  <div class="brand mh-brand">
+    <svg class="mh-logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 35 9v11c0 9-6.5 15-15 17C11.5 35 5 29 5 20V9Z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="20" cy="19" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 8v6M20 24v6M9 19h6M25 19h6" stroke="currentColor" stroke-width="2"/></svg>
     <div>
-      <h1>Firewall 3D</h1>
+      <h1 id="fw-brand">Malware Hunter</h1>
       <p id="fw-tagline"></p>
     </div>
   </div>
-  <div class="topbar-actions">
-    <a id="fw-back" class="btn" href="index.html"></a>
-    <button id="fw-lang" class="btn" title="Language / 语言">中文</button>
+  <nav class="topbar-actions mh-nav" aria-label="Game">
     <button id="fw-levels" class="btn"></button>
-    <button id="fw-intel" class="btn"></button>
-    <button id="fw-timeline-btn" class="btn"></button>
-    <button id="fw-sound" class="btn" aria-pressed="true"></button>
-    <button id="fw-music" class="btn" aria-pressed="true"></button>
-    <button id="fw-style" class="btn"></button>
-    <button id="fw-full" class="btn"></button>
-    <button id="fw-help" class="btn"></button>
-  </div>
+    <details class="mh-menu">
+      <summary class="btn" id="fw-learn-label"></summary>
+      <div class="mh-drop">
+        <button id="fw-intel" class="btn"></button>
+        <button id="fw-timeline-btn" class="btn"></button>
+        <button id="fw-help" class="btn"></button>
+      </div>
+    </details>
+    <details class="mh-menu">
+      <summary class="btn" id="fw-system-label"></summary>
+      <div class="mh-drop">
+        <button id="fw-lang" class="btn" title="Language / 语言">中文</button>
+        <button id="fw-sound" class="btn" aria-pressed="true"></button>
+        <button id="fw-music" class="btn" aria-pressed="true"></button>
+        <button id="fw-style" class="btn"></button>
+        <button id="fw-full" class="btn"></button>
+        <a id="fw-back" class="btn" href="index.html"></a>
+      </div>
+    </details>
+  </nav>
 </header>
 
 <main class="fw-shell">
@@ -46,6 +56,7 @@
 
     <div id="fw-overlay" class="overlay">
       <div class="overlay-card">
+        <p id="fw-ov-kicker" class="mh-kicker"></p>
         <h2 id="fw-ov-title"></h2>
         <p id="fw-ov-text"></p>
         <div id="fw-ov-stats" class="ov-stats"></div>
@@ -54,6 +65,7 @@
           <button id="fw-ov-primary" class="btn btn-primary"></button>
           <button id="fw-ov-secondary" class="btn"></button>
         </div>
+        <div id="fw-ov-after"></div>
       </div>
     </div>
 

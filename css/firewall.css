@@ -246,3 +246,136 @@ body.fw {
   --mh-text: "IBM Plex Sans", ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --mh-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
 }
+
+/* =====================================================================
+   Redesign phase 1: page, top bar, menus and dialogs in the neon console
+   look. Scoped to body.fw so the shared game.css (Bit Builder) is untouched.
+   ===================================================================== */
+body.fw {
+  background:
+    radial-gradient(900px 420px at 15% -8%, rgba(34, 229, 255, .10), transparent 65%),
+    radial-gradient(800px 420px at 100% 0%, rgba(178, 107, 255, .10), transparent 60%),
+    linear-gradient(rgba(34, 229, 255, .035) 1px, transparent 1px) 0 0 / 100% 32px,
+    linear-gradient(90deg, rgba(34, 229, 255, .035) 1px, transparent 1px) 0 0 / 32px 100%,
+    var(--mh-void);
+  color: var(--mh-ink);
+  font-family: var(--mh-text);
+}
+body.fw h1, body.fw h2, body.fw h3 { font-family: var(--mh-display); letter-spacing: 0; }
+
+/* buttons */
+body.fw .btn {
+  font-family: var(--mh-text); font-weight: 600; font-size: 14px;
+  color: var(--mh-ink); background: var(--mh-panel2); border: 1px solid var(--mh-line);
+  border-radius: 8px; padding: 8px 14px; min-height: 38px;
+}
+body.fw .btn:hover { border-color: var(--mh-cyan); background: #142046; box-shadow: 0 0 0 1px rgba(34, 229, 255, .25), 0 0 14px rgba(34, 229, 255, .18); }
+body.fw .btn:focus-visible { outline: 2px solid var(--mh-amber); outline-offset: 2px; }
+body.fw .btn-primary { background: var(--mh-cyan); border-color: var(--mh-cyan); color: #021018; }
+body.fw .btn-primary:hover { background: #7ef0ff; border-color: #7ef0ff; color: #021018; }
+
+/* top bar: wordmark left, three groups right */
+body.fw .mh-bar {
+  background: linear-gradient(180deg, rgba(11, 17, 36, .92), rgba(5, 7, 15, .75));
+  border-bottom: 1px solid var(--mh-line);
+  box-shadow: 0 1px 0 rgba(34, 229, 255, .18);
+  justify-content: space-between;
+}
+body.fw .mh-brand { gap: 12px; }
+body.fw .mh-logo { width: 40px; height: 40px; color: var(--mh-cyan); filter: drop-shadow(0 0 6px rgba(34, 229, 255, .6)); flex: none; }
+body.fw .mh-brand h1 { font-size: 24px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+body.fw.lang-zh .mh-brand h1, html[lang="zh-CN"] body.fw .mh-brand h1 { letter-spacing: .02em; }
+body.fw .topbar p { color: var(--mh-mute); }
+body.fw .mh-nav { align-items: center; }
+body.fw .mh-menu { position: relative; }
+body.fw .mh-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+body.fw .mh-menu > summary::-webkit-details-marker { display: none; }
+body.fw .mh-menu > summary::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; }
+body.fw .mh-menu[open] > summary { border-color: var(--mh-cyan); }
+body.fw .mh-drop {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30;
+  display: grid; gap: 4px; min-width: 210px; max-width: min(300px, 86vw);
+  padding: 8px; background: var(--mh-panel); border: 1px solid var(--mh-line); border-radius: 10px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .5), 0 0 0 1px rgba(34, 229, 255, .12);
+}
+body.fw .mh-drop .btn { text-align: left; background: transparent; border-color: transparent; width: 100%; }
+body.fw .mh-drop .btn:hover { background: var(--mh-panel2); border-color: var(--mh-line); box-shadow: none; }
+body.fw .mh-drop a.btn { display: block; text-decoration: none; }
+
+/* the stage: a framed screen with corner brackets */
+body.fw .fw-stage { background: #02040a; border-color: var(--mh-line); box-shadow: 0 0 0 1px rgba(34, 229, 255, .08), 0 24px 60px rgba(0, 0, 0, .55); }
+body.fw .fw-stage::before, body.fw .fw-stage::after {
+  content: ""; position: absolute; width: 22px; height: 22px; pointer-events: none; z-index: 2;
+  border: 2px solid var(--mh-cyan); filter: drop-shadow(0 0 4px rgba(34, 229, 255, .7));
+}
+body.fw .fw-stage::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 12px; }
+body.fw .fw-stage::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; border-bottom-right-radius: 12px; }
+body.fs.fw .fw-stage::before, body.fs.fw .fw-stage::after { display: none; }
+
+/* overlays become console panels */
+body.fw .fw-stage .overlay {
+  background:
+    repeating-linear-gradient(0deg, rgba(34, 229, 255, .03) 0 1px, transparent 1px 4px),
+    rgba(3, 6, 16, .9);
+  backdrop-filter: blur(3px);
+}
+body.fw .overlay-card {
+  width: min(640px, 100%); text-align: left; padding: 22px 24px;
+  background: linear-gradient(180deg, rgba(17, 26, 54, .92), rgba(11, 17, 36, .92));
+  border: 1px solid var(--mh-line); border-radius: 12px; position: relative;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+}
+body.fw .overlay-card::before, body.fw .overlay-card::after { content: ""; position: absolute; width: 16px; height: 16px; border: 2px solid var(--mh-cyan); opacity: .8; }
+body.fw .overlay-card::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: 12px; }
+body.fw .overlay-card::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: 12px; }
+body.fw .overlay-card h2 { font-size: clamp(24px, 3.4vw, 32px); margin-bottom: 8px; color: var(--mh-ink); }
+body.fw .overlay-card p { color: var(--mh-mute); font-size: 15px; }
+body.fw .overlay-buttons { justify-content: flex-start; }
+body.fw .ov-stats { justify-content: flex-start; color: var(--mh-ink); }
+body.fw .ov-stats b { color: var(--mh-cyan); font-family: var(--mh-mono); }
+body.fw .mh-kicker { margin: 0 0 6px !important; font: 500 12px var(--mh-mono) !important; color: var(--mh-cyan) !important; letter-spacing: .04em; }
+body.fw .mh-kicker:empty { display: none; }
+body.fw .mh-label { margin: 0 0 8px !important; font: 500 12px var(--mh-mono) !important; color: var(--mh-mute) !important; }
+body.fw .mh-mission {
+  margin: 14px 0 16px; padding: 14px 16px; border-left: 3px solid var(--mh-cyan);
+  background: rgba(34, 229, 255, .06); border-radius: 0 10px 10px 0;
+}
+body.fw .mh-mission h3 { font-size: 21px; margin: 0 0 6px; }
+body.fw .mh-mission p:not(.mh-label) { color: var(--mh-ink); font-size: 15px; margin: 0 0 10px; }
+body.fw .mh-fams { display: flex; flex-wrap: wrap; gap: 6px; }
+body.fw .mh-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid currentColor; border-radius: 99px; padding: 2px 10px; font: 600 12.5px var(--mh-text); white-space: nowrap; background: rgba(5, 7, 15, .5); }
+body.fw #fw-ov-after:not(:empty) { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--mh-line); display: grid; gap: 14px; }
+body.fw .mh-section .fw-style-chips { justify-content: flex-start; margin: 0; max-width: none; }
+body.fw .fw-chip { background: transparent; }
+body.fw .fw-chip.on { border-color: var(--mh-cyan); color: var(--mh-cyan); box-shadow: 0 0 10px rgba(34, 229, 255, .25); }
+body.fw .mh-section .fw-survival-pitch { margin: 0; padding: 0; border: 0; max-width: none; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+body.fw .mh-section .fw-survival-pitch p { flex: 1 1 260px; margin: 0 !important; font-size: 14px; }
+
+/* dialogs and level cards */
+body.fw dialog {
+  background: var(--mh-panel); color: var(--mh-ink); border: 1px solid var(--mh-line); border-radius: 14px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 0 1px rgba(34, 229, 255, .12);
+}
+body.fw dialog::backdrop { background: rgba(2, 4, 10, .78); backdrop-filter: blur(2px); }
+body.fw dialog h2 { font-size: 26px; }
+body.fw dialog p { color: var(--mh-mute); }
+body.fw .level-card { background: var(--mh-panel2); border: 1px solid var(--mh-line); border-radius: 10px; color: var(--mh-ink); }
+body.fw .level-card:hover:not(:disabled) { border-color: var(--mh-cyan); box-shadow: 0 0 14px rgba(34, 229, 255, .18); }
+body.fw .level-card .n { font-family: var(--mh-mono); color: var(--mh-cyan); text-transform: none; letter-spacing: 0; }
+body.fw .level-card .t { font-family: var(--mh-display); font-size: 17px; font-weight: 700; }
+body.fw .level-card .stars, body.fw .overlay-card .stars { color: var(--mh-amber); }
+
+/* page text under the game */
+body.fw .fw-keys { color: var(--mh-mute); font-family: var(--mh-mono); font-size: 12.5px; }
+body.fw .foot { color: var(--mh-mute); }
+body.fw .fw-gm-link { color: var(--mh-mute); }
+
+@media (max-width: 700px) {
+  body.fw .mh-bar { gap: 10px; }
+  body.fw .mh-brand h1 { font-size: 19px; }
+  body.fw .mh-logo { width: 32px; height: 32px; }
+  body.fw .overlay-card { padding: 16px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.fw .btn, body.fw .level-card { transition: none; }
+}

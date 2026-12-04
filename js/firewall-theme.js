@@ -19,8 +19,8 @@ const FW_THEME = {
   },
   families: {
     spreading:   { color: "lime",   glyph: "◆", en: "Spreading",   zh: "自我传播", note: { en: "Copies itself to new machines.", zh: "会把自己复制到新的机器上。" } },
-    deception:   { color: "amber",  glyph: "◈", en: "Deception",   zh: "欺骗",     note: { en: "Tricks you into letting it in.", zh: "骗你亲手把它放进来。" } },
-    stealth:     { color: "violet", glyph: "◐", en: "Stealth",     zh: "隐蔽",     note: { en: "Hides and watches.", zh: "藏起来并监视你。" } },
+    deception:   { color: "amber",  glyph: "■", en: "Deception",   zh: "欺骗",     note: { en: "Tricks you into letting it in.", zh: "骗你亲手把它放进来。" } },
+    stealth:     { color: "violet", glyph: "●", en: "Stealth",     zh: "隐蔽",     note: { en: "Hides and watches.", zh: "藏起来并监视你。" } },
     destructive: { color: "red",    glyph: "▲", en: "Destructive", zh: "破坏",     note: { en: "Locks or wipes your data.", zh: "锁住或清除你的数据。" } }
   },
   threats: {

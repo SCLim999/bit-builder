@@ -14,6 +14,9 @@
 const STR = {
   en: {
     tagline: "A first-person shooter inside the network. Find the malware, delete it, reboot the machine.",
+    brand: "Malware Hunter", learn: "Learn", system: "System",
+    consoleKicker: "Security console \u00b7 Firewall 3D", nextMission: "Next mission \u00b7 Sector {n}",
+    styleLabel: "Art style", endlessLabel: "Endless mode",
     back: "← Bit Builder", other: "中文", levels: "Levels", intel: "Threat database",
     soundOn: "Sound: on", soundOff: "Sound: off", full: "Full screen", exitFull: "Exit full screen",
     help: "How to play", close: "Close",
@@ -132,6 +135,9 @@ const STR = {
   },
   zh: {
     tagline: "在网络内部的第一人称射击游戏。找到恶意软件，清除它，重启机器。",
+    brand: "恶意软件猎人", learn: "学习", system: "系统",
+    consoleKicker: "安全控制台 · 防火墙 3D", nextMission: "下一个任务 · 第 {n} 区",
+    styleLabel: "画风", endlessLabel: "无尽模式",
     back: "← 组装大师", other: "EN", levels: "关卡", intel: "威胁数据库",
     soundOn: "声音：开", soundOff: "声音：关", full: "全屏", exitFull: "退出全屏",
     help: "玩法说明", close: "关闭",
@@ -2563,27 +2569,56 @@ function resume() {
   state = "play"; hideOverlay(); grabPointer();
 }
 
+function familyChips(keys) {
+  const row = document.createElement("div"); row.className = "mh-fams";
+  const fams = [...new Set(keys.map(k => FW_THEME.threats[k] && FW_THEME.threats[k].family).filter(Boolean))];
+  for (const f of Object.keys(FW_THEME.families).filter(f => fams.includes(f))) {
+    const fam = FW_THEME.families[f], chip = document.createElement("span");
+    chip.className = "mh-chip"; chip.style.color = FW_THEME.palette[fam.color];
+    chip.textContent = `${fam.glyph} ${fam[lang] || fam.en}`;
+    row.append(chip);
+  }
+  return row;
+}
+function sectorKinds(i) {
+  const kinds = new Set();
+  for (const row of FW_LEVELS[i].map) for (const c of row) if (ENEMY[c]) kinds.add(ENEMY[c].key);
+  return [...kinds];
+}
+function labelled(text, el) {
+  const box = document.createElement("div"); box.className = "mh-section";
+  const h = document.createElement("p"); h.className = "mh-label"; h.textContent = text;
+  box.append(h, el); return box;
+}
 let extraAfter = null;
 function showOverlay() {
   const ov = $("fw-overlay"), L = FW_LEVELS[levelIndex];
   const title = $("fw-ov-title"), text = $("fw-ov-text"), st = $("fw-ov-stats"), extra = $("fw-ov-extra");
   const b1 = $("fw-ov-primary"), b2 = $("fw-ov-secondary");
   st.innerHTML = ""; extra.innerHTML = ""; b1.hidden = false; b2.hidden = false;
+  const after = $("fw-ov-after"); after.innerHTML = "";
+  $("fw-ov-kicker").textContent = state === "menu" ? T("consoleKicker") : "";
+  $("fw-overlay").dataset.state = state;
   if (state === "menu") {
     title.textContent = T("menuTitle");
     text.textContent = T("menuText");
     const i = Math.min(progress.unlocked, FW_LEVELS.length) - 1;
-    extra.innerHTML = `<p class="muted">${T("level", { n: i + 1 })} · ${FW_LEVELS[i].name[lang]}</p>`;
+    const card = document.createElement("div"); card.className = "mh-mission";
+    const k = document.createElement("p"); k.className = "mh-label"; k.textContent = T("nextMission", { n: i + 1 });
+    const name = document.createElement("h3"); name.textContent = FW_LEVELS[i].name[lang];
+    const brief = document.createElement("p"); brief.textContent = FW_LEVELS[i].brief[lang];
+    card.append(k, name, brief, familyChips(sectorKinds(i)));
+    extra.append(card);
     b1.textContent = T("start"); b1.onclick = () => startLevel(i);
     b2.textContent = T("pickLevel"); b2.onclick = openLevels;
-    extra.append(styleChips());
+    after.append(labelled(T("styleLabel"), styleChips()));
     const best = survivalBest();
     const sv = document.createElement("div"); sv.className = "fw-survival-pitch";
     const sp = document.createElement("p"); sp.className = "muted";
     sp.textContent = T("survivalText") + (best.wave ? " " + T("survivalBest", { w: best.wave, s: best.score }) : "");
     const sb = document.createElement("button"); sb.className = "btn"; sb.textContent = T("survivalStart"); sb.onclick = startSurvival;
     sv.append(sp, sb);
-    extraAfter = sv;
+    after.append(labelled(T("endlessLabel"), sv));
   } else if (state === "mail") {
     title.textContent = T("mailTitle");
     text.textContent = T("mailText");
@@ -2615,7 +2650,7 @@ function showOverlay() {
     b1.hidden = true; b2.hidden = true;
     if (quiz.answered) answerQuiz(quiz.choice, buttons, true);   // redrawn after a language switch
   } else if (state === "paused") {
-    extra.append(styleChips());
+    after.append(labelled(T("styleLabel"), styleChips()));
     title.textContent = T("paused");
     text.textContent = T(coarse.matches ? "pausedTouch" : "pausedText");
     st.innerHTML = statsHtml();
@@ -2671,7 +2706,7 @@ function showOverlay() {
   }
   if (state === "menu" || state === "dead" || state === "clear") {
     // the briefing for the level about to be played
-    const i = state === "menu" ? Math.min(progress.unlocked, FW_LEVELS.length) - 1 : -1;
+    const i = -1;                            // the menu shows its briefing in the mission card
     if (i >= 0) { const brief = document.createElement("p"); brief.textContent = FW_LEVELS[i].brief[lang]; extra.append(brief); }
   }
   ov.classList.remove("hidden");
@@ -2940,6 +2975,9 @@ for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) {
 function applyText() {
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
   $("fw-tagline").textContent = T("tagline");
+  $("fw-brand").textContent = T("brand");
+  $("fw-learn-label").textContent = T("learn");
+  $("fw-system-label").textContent = T("system");
   $("fw-back").textContent = T("back");
   $("fw-lang").textContent = T("other");
   $("fw-levels").textContent = T("levels");
@@ -2976,6 +3014,12 @@ $("fw-lang").onclick = () => {
 };
 $("fw-sound").onclick = () => { Sound.on = !Sound.on; save(SOUND_KEY, Sound.on); applyText(); if (Sound.on) Sound.play("pickup"); };
 $("fw-full").onclick = toggleFullscreen;
+for (const menu of document.querySelectorAll(".mh-menu")) {
+  menu.addEventListener("toggle", () => { if (menu.open) for (const o of document.querySelectorAll(".mh-menu")) if (o !== menu) o.open = false; });
+  menu.querySelector(".mh-drop").addEventListener("click", e => { if (e.target.closest("button, a") && e.target.id !== "fw-lang") menu.open = false; });
+}
+document.addEventListener("click", e => { if (!e.target.closest(".mh-menu")) for (const o of document.querySelectorAll(".mh-menu")) o.open = false; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") for (const o of document.querySelectorAll(".mh-menu")) if (o.open) { o.open = false; o.querySelector("summary").focus(); } });
 $("fw-style").onclick = openStyles;
 $("fw-music").onclick = () => { Music.on = !Music.on; save("firewall3d.music", Music.on); applyText(); };
 $("fw-levels").onclick = () => { pause(); openLevels(); };

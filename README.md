@@ -258,6 +258,8 @@ out of GM mode rather than stopping a determined programmer.
 | `js/codec.js` | share codes — a level packed into a URL |
 | `js/editor.js` | the editor: painting, part kinds, checking, sharing |
 | `firewall.html`, `js/firewall.js`, `js/firewall-levels.js`, `css/firewall.css` | Firewall 3D, the first-person bonus game, and its maps |
+| `js/firewall-theme.js` | Firewall 3D's design system: colours, threat families and levels, sector identities |
+| `fonts/` | Chakra Petch and IBM Plex for Firewall 3D (SIL Open Font License, licences included) |
 | `js/firewall-phishing.js` | the emails behind Firewall 3D's phishing terminals, in English and Mandarin |
 | `js/firewall-history.js` | the malware timeline behind Firewall 3D's monster names, in English and Mandarin |
 | `tools/*.js` | Node scripts that check the maps (not shipped to the browser) |
