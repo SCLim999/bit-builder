@@ -2097,8 +2097,9 @@ function renderScene() {
     if (e.dead) { list.push({ x: e.x, y: e.y, spr: spritesFor(e).corpse, scale: e.def.boss ? 1 : 0.55, z: 0 }); continue; }
     if (e.disguised) { list.push({ x: e.x, y: e.y, spr: SPR.gift, scale: 0.5, z: 0 }); continue; }
     const fr = e.attackT > 0 ? 2 : (e.awake && Math.floor(e.t * 4) % 2 ? 1 : 0);
+    const ghost = e.ch === "s" ? 1 : e.def.fileless && e.attackT <= 0 && e.flash <= 0 && Math.hypot(e.x - p.x, e.y - p.y) > 3 ? 2 : 0;
     list.push({ x: e.x, y: e.y, spr: spritesFor(e)[fr], scale: e.def.scale, z: e.def.z + (e.ch === "s" ? Math.sin(e.t * 3) * 0.05 : 0), flash: e.flash > 0,
-      ghost: e.ch === "s" ? 1 : e.def.fileless && e.attackT <= 0 && e.flash <= 0 && Math.hypot(e.x - p.x, e.y - p.y) > 3 ? 2 : 0 });
+      ghost, rim: theme === "neon" && !ghost ? FAMILY_RIM[e.def.key] || 0 : 0, tag: e });
   }
   for (const s of shots) list.push({ x: s.x, y: s.y, spr: s.spr, scale: 0.28, z: s.z ?? 0.3, bright: true });
   for (const pf of puffs) list.push({ x: pf.x, y: pf.y, spr: pf.spr, scale: 0.3, z: pf.z, bright: true });
@@ -2108,11 +2109,17 @@ function renderScene() {
   for (const s of list) drawSprite(s, inv, dirX, dirY, planeX, planeY, fog);
 
 }
+/* family colours as ABGR pixels, for the outlines */
+function abgr(hex) { const n = parseInt(hex.slice(1), 16); return 0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16); }
+const FAMILY_RIM = {};
+for (const [k, t] of Object.entries(FW_THEME.threats)) FAMILY_RIM[k] = abgr(FW_THEME.palette[FW_THEME.families[t.family].color]);
+let tags = [];
 function render() {
+  tags = [];
   fogRGB = style === "ps2" ? [92, 104, 132] : look.fogRGB;
   if (style === "anaglyph") renderStereo(); else renderScene();
   vctx.putImageData(frame, 0, 0);
-  drawWeapon();
+  if (theme === "neon") drawWeaponNeon(); else drawWeapon();
   const post = PIXEL_POST[style];
   if (post) {                                // the styles that work on the finished 320x200 pixels
     const img = vctx.getImageData(0, 0, W, H);
@@ -2129,6 +2136,11 @@ function drawSprite(s, inv, dirX, dirY, planeX, planeY, fog) {
   const x0 = Math.max(0, Math.floor(left)), x1 = Math.min(W - 1, Math.floor(left + size));
   const y0 = Math.max(0, Math.floor(top)), y1 = Math.min(H - 1, Math.floor(bottom));
   const f = s.bright ? 1 : clamp((1.3 - ty / 9) * fog, 0.12, 1), data = s.spr.data, k = 64 / size;
+  const rim = size > 10 ? s.rim : 0;          // a family-coloured outline, neon theme only
+  if (s.tag && theme === "neon" && style !== "anaglyph" && ty < 9 && identified.has(s.tag.def.key)) {
+    const col = Math.min(W - 1, Math.max(0, cx | 0));
+    if (ty < zbuf[col] && top > 2) tags.push({ e: s.tag, x: cx, y: top, d: ty });
+  }
   for (let x = x0; x <= x1; x++) {
     if (ty >= zbuf[x]) continue;
     const u = Math.min(63, ((x - left) * k) | 0);
@@ -2137,6 +2149,8 @@ function drawSprite(s, inv, dirX, dirY, planeX, planeY, fog) {
       const v = Math.min(63, ((y - top) * k) | 0);
       const c = data[v * 64 + u];
       if ((c >>> 24) < 128) continue;
+      if (rim && !s.flash && (u === 0 || u === 63 || v === 0 || v === 63 || (data[v * 64 + u - 1] >>> 24) < 128 || (data[v * 64 + u + 1] >>> 24) < 128 ||
+        (data[(v - 1) * 64 + u] >>> 24) < 128 || (data[(v + 1) * 64 + u] >>> 24) < 128)) { pix[y * W + x] = rim; continue; }
       pix[y * W + x] = s.flash ? 0xffffffff : f === 1 ? c : fogShade(c, f);
     }
   }
@@ -2171,6 +2185,69 @@ function drawWeapon() {
     circle(g, cx, base - 66, 4, glow);
     g.fillStyle = "#c79a6b"; g.fillRect(cx - 34, base - 24, 14, 24); g.fillRect(cx + 20, base - 24, 14, 24);
   }
+}
+
+/* the neon weapons, held in dark gloves with a cyan seam */
+function drawWeaponNeon() {
+  const p = player, g = vctx, w = p.cur, C = FW_THEME.palette;
+  const bx = p.moving ? Math.cos(p.bob) * 5 : 0, by = p.moving ? Math.abs(Math.sin(p.bob)) * 5 : 0;
+  const firing = p.fireT > 0, kick = firing ? 6 : 0;
+  const cx = 160 + bx, base = H + by + kick;
+  const glove = (x, y, w2, h) => {
+    g.fillStyle = "#151a33"; g.fillRect(x, y, w2, h);
+    g.fillStyle = "#232b52"; g.fillRect(x, y, w2, 3);
+    g.fillStyle = C.cyan; g.fillRect(x + 2, y + 6, w2 - 4, 1);
+  };
+  g.save();
+  if (w === 0) {
+    if (firing) { g.shadowColor = C.cyan; g.shadowBlur = 12; g.fillStyle = "rgba(34,229,255,.55)"; g.fillRect(cx - 1, base - 112, 2, 50); circle(g, cx, base - 62, 7, "#e6fdff"); g.shadowBlur = 0; }
+    g.fillStyle = "#0f1530"; g.fillRect(cx - 18, base - 56, 36, 56);
+    g.fillStyle = "#1c2550"; g.fillRect(cx - 18, base - 56, 36, 3);
+    g.fillStyle = "#02060f"; g.fillRect(cx - 12, base - 47, 24, 16);
+    g.shadowColor = C.cyan; g.shadowBlur = 6; g.fillStyle = C.cyan;
+    g.fillRect(cx - 10, base - 42, 20, 1); g.fillRect(cx - 10, base - 38, 12, 1); g.fillRect(cx - 18, base - 26, 36, 1);
+    g.fillRect(cx - 3, base - 63, 6, 7);
+    g.shadowBlur = 0;
+    glove(cx - 27, base - 22, 15, 22); glove(cx + 12, base - 22, 15, 22);
+  } else if (w === 1) {
+    if (firing) { g.shadowColor = C.amber; g.shadowBlur = 14; circle(g, cx, base - 78, 11, "rgba(255,176,32,.75)"); circle(g, cx, base - 78, 5, "#fff3d6"); g.shadowBlur = 0; }
+    g.fillStyle = "#0e1229"; g.fillRect(cx - 12, base - 75, 10, 75); g.fillRect(cx + 2, base - 75, 10, 75);
+    g.shadowColor = C.violet; g.shadowBlur = 6; g.fillStyle = C.violet;
+    g.fillRect(cx - 12, base - 75, 2, 75); g.fillRect(cx + 10, base - 75, 2, 75);
+    g.fillStyle = C.amber; g.shadowColor = C.amber; g.fillRect(cx - 16, base - 41, 32, 2);
+    g.shadowBlur = 0;
+    g.fillStyle = "#05070f"; g.fillRect(cx - 16, base - 39, 32, 10);
+    g.fillStyle = C.amber; g.font = "bold 7px monospace"; g.fillText("FILTER", cx - 13, base - 31);
+    glove(cx - 30, base - 20, 16, 20); glove(cx + 14, base - 26, 16, 26);
+  } else {
+    const on = firing ? "#e6fdff" : C.cyan;
+    if (firing) { g.shadowColor = C.cyan; g.shadowBlur = 16; circle(g, cx, base - 70, 11, "rgba(34,229,255,.6)"); g.shadowBlur = 0; }
+    g.fillStyle = "#0b1030"; g.fillRect(cx - 22, base - 62, 44, 62);
+    g.fillStyle = "#1a2350"; g.fillRect(cx - 22, base - 62, 44, 4);
+    g.shadowColor = C.cyan; g.shadowBlur = 8; g.fillStyle = on;
+    for (let i = 0; i < 4; i++) g.fillRect(cx - 20, base - 52 + i * 11, 40, 2);
+    g.fillStyle = "#05070f"; g.fillRect(cx - 7, base - 70, 14, 10);
+    circle(g, cx, base - 66, 3.5, on);
+    g.shadowBlur = 0;
+    glove(cx - 34, base - 24, 14, 24); glove(cx + 20, base - 24, 14, 24);
+  }
+  g.restore();
+}
+/* small glyph-and-meter tags over identified threats, so a crowd reads at a glance */
+function drawTags() {
+  if (!tags.length) return;
+  const aim = crosshairTarget(), k = SW / W;
+  for (const t of tags) {
+    if (t.e === aim || t.e.dead) continue;
+    const t3 = FW_THEME.threats[t.e.def.key], fam = FW_THEME.families[t3.family], col = FW_THEME.palette[fam.color];
+    const x = t.x * k, y = t.y * k - 8, a = clamp(1.4 - t.d / 7, 0.35, 1);
+    sctx.globalAlpha = a;
+    sctx.fillStyle = "rgba(4,7,18,.8)"; sctx.fillRect(x - 21, y - 11, 42, 14);
+    sctx.font = `700 11px ${FONT_T}`; sctx.fillStyle = col; sctx.textAlign = "center"; sctx.fillText(fam.glyph, x - 13, y);
+    sctx.textAlign = "left";
+    for (let i = 0; i < 4; i++) { sctx.fillStyle = i < t3.level ? col : "#26335c"; sctx.fillRect(x - 5 + i * 6, y - 7, 4, 7); }
+  }
+  sctx.globalAlpha = 1;
 }
 
 /* ============================================================= art styles */
@@ -2732,6 +2809,7 @@ function present() {
   if (screenFlash.t > 0) { sctx.fillStyle = screenFlash.color; sctx.fillRect(0, 0, SW, VIEW_H); }
   for (const w of popups) (w.ransom ? drawRansomNote : drawPopup)(w);
   const neonUI = theme === "neon";
+  if (state === "play" && neonUI) drawTags();
   if (state === "play") { drawHitMarkers(); (neonUI ? drawBossBarNeon : drawBossBar)(); }
   if (state === "play" && neonUI) drawCrosshair();
   else if (state === "play") {
@@ -3477,5 +3555,5 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // handy when poking at the game from the console or a test
-window.FW = { get state() { return state; }, get player() { return player; }, get enemies() { return enemies; }, get map() { return map; }, get style() { return style; }, setStyle, startLevel, startSurvival, update, present };
+window.FW = { get state() { return state; }, get player() { return player; }, get enemies() { return enemies; }, get map() { return map; }, get style() { return style; }, identified, setStyle, startLevel, startSurvival, update, present };
 })();
