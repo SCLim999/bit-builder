@@ -230,3 +230,19 @@ body.fs .fw-stage .overlay { inset: 0; }
 .fw-style-list { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .fw-style-card .best { color: var(--muted); font-size: 12px; line-height: 1.4; }
 .fw-style-card.on { border-color: var(--amber); }
+
+/* ---- redesign groundwork: bundled fonts (SIL OFL, licences in fonts/) and the
+   colour tokens from js/firewall-theme.js. Red is reserved for threats. */
+@font-face { font-family: "Chakra Petch"; font-weight: 500; font-display: swap; src: url("../fonts/ChakraPetch-500.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; font-display: swap; src: url("../fonts/ChakraPetch-700.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 100 700; font-display: swap; src: url("../fonts/IBMPlexSans-Variable.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("../fonts/IBMPlexMono-500.woff2") format("woff2"); }
+body.fw {
+  --mh-void: #05070f; --mh-panel: #0b1124; --mh-panel2: #111a36; --mh-line: #1f2d55;
+  --mh-ink: #e6f1ff; --mh-mute: #9fb0d4;
+  --mh-cyan: #22e5ff; --mh-blue: #3b82f6; --mh-violet: #b26bff; --mh-amber: #ffb020;
+  --mh-green: #34f5a1; --mh-lime: #a3ff3c; --mh-red: #ff3b5c;
+  --mh-display: "Chakra Petch", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --mh-text: "IBM Plex Sans", ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --mh-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}

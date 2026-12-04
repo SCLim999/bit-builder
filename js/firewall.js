@@ -485,11 +485,26 @@ const Music = {
 };
 
 /* =============================================================== textures */
+/* A texture function may call emit(fn) to paint something that glows: fn draws
+   it on the texture and on a mask, and masked texels are stored with alpha 254
+   so the renderer keeps them bright through the fog. */
 function texFrom(draw, seed = 1) {
   const c = makeCanvas(TEX, TEX), g = c.getContext("2d");
-  draw(g, rng(seed));
-  return new Uint32Array(g.getImageData(0, 0, TEX, TEX).data.buffer);
+  let m = null;
+  const emit = fn => {
+    if (!m) m = makeCanvas(TEX, TEX).getContext("2d");
+    for (const ctx of [g, m]) { ctx.save(); fn(ctx); ctx.restore(); }
+  };
+  draw(g, rng(seed), emit);
+  const px = new Uint32Array(g.getImageData(0, 0, TEX, TEX).data.buffer);
+  if (m) {
+    const mask = m.getImageData(0, 0, TEX, TEX).data;
+    for (let i = 0; i < px.length; i++) if (mask[i * 4 + 3] > 24) px[i] = (px[i] & 0x00ffffff) | 0xfe000000;
+  }
+  return px;
 }
+const GLOW = 0xfe;                           // alpha that marks a glowing texel
+const glowF = (c, f) => (c >>> 24) === GLOW ? Math.max(f, 0.96) : f;
 function bevel(g, light, dark) {
   g.fillStyle = light; g.fillRect(0, 0, 64, 1); g.fillRect(0, 0, 1, 64);
   g.fillStyle = dark; g.fillRect(0, 63, 64, 1); g.fillRect(63, 0, 1, 64);
@@ -648,12 +663,19 @@ const WALL_TEX = [
   texFrom(texDoor(null)), texFrom(texDoor("#e04a4a")), texFrom(texDoor("#3b82f6")), texFrom(texDoor("#facc15")),
   texFrom(texExit), texFrom(texMail(false)), texFrom(texMail(true)), texFrom(texVuln(false), 11), texFrom(texVuln(true), 11)
 ];
-const LEVEL_LOOK = [   // floor and ceiling per sector
+const LEVEL_LOOK = [   // floor and ceiling per sector: the original 1993 look
   { floor: texFrom(texFloor("#1c2430", "#2a3544", "#45d0e0")), ceil: texFrom(texCeil("#141920", "#8aa4c2")), fog: 1 },
   { floor: texFrom(texFloor("#22262c", "#30363f", "#f5a524")), ceil: texFrom(texCeil("#121418", "#b8c4d4")), fog: 0.9 },
   { floor: texFrom(texFloor("#2a1414", "#3d1c1c", "#ff5a3c")), ceil: texFrom(texCeil("#170b0b", "#8a3526")), fog: 0.8 },
   { floor: texFrom(texFloor("#131a2a", "#1f2a44", "#a78bfa")), ceil: texFrom(texCeil("#0d1220", "#6d5bd0")), fog: 0.85 }
 ];
+/* A theme gives each sector its wall set, floor, ceiling, fog strength and fog
+   colour, and says how doors open. The redesign adds a "neon" theme sector by
+   sector; until a sector has one it falls back to the original. */
+for (const l of LEVEL_LOOK) { l.walls = WALL_TEX; l.fogRGB = null; l.splitDoors = false; }
+const THEMES = { original: LEVEL_LOOK, neon: [] };
+let theme = "original";
+function sectorLook(i) { return THEMES[theme][i] || LEVEL_LOOK[i] || LEVEL_LOOK[0]; }
 
 /* ================================================================ sprites */
 function spriteFrom(draw) {
@@ -1208,7 +1230,7 @@ function snapshot(p) {
 
 function loadLevel(i, loadout) {
   levelIndex = i; mode = "campaign";
-  loadMap(FW_LEVELS[i], LEVEL_LOOK[i] || LEVEL_LOOK[0], loadout);
+  loadMap(FW_LEVELS[i], sectorLook(i), loadout);
 }
 function loadMap(L, lookSet, loadout) {
   look = lookSet;
@@ -1297,6 +1319,14 @@ function lineOfSight(ax, ay, bx, by) {
   return true;
 }
 /* distance along a ray to the first wall, doors included */
+/* An opening door either slides to the left (original) or parts from the
+   centre (split). Returns -1 where the gap is, else the texture coordinate. */
+function doorU(wx, open, split) {
+  if (!split) return wx < open ? -1 : wx - open;
+  const half = open / 2;
+  if (Math.abs(wx - 0.5) < half) return -1;
+  return wx < 0.5 ? wx + half : wx - half;
+}
 function castRay(x, y, dx, dy) {
   let mx = Math.floor(x), my = Math.floor(y);
   const ddx = Math.abs(1 / dx), ddy = Math.abs(1 / dy);
@@ -1310,7 +1340,7 @@ function castRay(x, y, dx, dy) {
     const dist = side === 0 ? sdx - ddx : sdy - ddy;
     if (isDoor(c)) {
       let wx = side === 0 ? y + dist * dy : x + dist * dx; wx -= Math.floor(wx);
-      if (wx < door(mx, my).open) continue;
+      if (doorU(wx, door(mx, my).open, look.splitDoors) < 0) continue;
     }
     return { dist, mx, my, c };
   }
@@ -1761,8 +1791,9 @@ function renderScene() {
     for (let x = 0; x < W; x++) {
       const tx = (TEX * (fx - Math.floor(fx))) & 63, ty = (TEX * (fy - Math.floor(fy))) & 63;
       const i = ty * TEX + tx;
-      pix[fr + x] = fogShade(ftex[i], f);
-      pix[cr + x] = fogShade(ctex[i], f * 0.9);
+      const tf = ftex[i], tc = ctex[i];
+      pix[fr + x] = fogShade(tf, glowF(tf, f));
+      pix[cr + x] = fogShade(tc, glowF(tc, f * 0.9));
       fx += stx; fy += sty;
     }
   }
@@ -1784,14 +1815,13 @@ function renderScene() {
       dist = side === 0 ? sdx - ddx : sdy - ddy;
       let wx = side === 0 ? p.y + dist * rdy : p.x + dist * rdx; wx -= Math.floor(wx);
       if (isDoor(c)) {
-        const o = door(mx, my).open;
-        if (wx < o) continue;
-        u = wx - o;
+        u = doorU(wx, door(mx, my).open, look.splitDoors);
+        if (u < 0) continue;
       } else {
         u = wx;
         if ((side === 0 && rdx > 0) || (side === 1 && rdy < 0)) u = 1 - u;
       }
-      tex = WALL_TEX[WALL_CHARS.indexOf(c)];
+      tex = look.walls[WALL_CHARS.indexOf(c)];
       break;
     }
     zbuf[x] = dist;
@@ -1802,7 +1832,8 @@ function renderScene() {
     const step = TEX / lh;
     let tp = (y0 - top) * step;
     for (let y = y0; y <= y1; y++) {
-      pix[y * W + x] = fogShade(tex[((tp | 0) & 63) * TEX + tx], f);
+      const t = tex[((tp | 0) & 63) * TEX + tx];
+      pix[y * W + x] = fogShade(t, glowF(t, f));
       tp += step;
     }
   }
@@ -1827,7 +1858,7 @@ function renderScene() {
 
 }
 function render() {
-  fogRGB = style === "ps2" ? [92, 104, 132] : null;
+  fogRGB = style === "ps2" ? [92, 104, 132] : look.fogRGB;
   if (style === "anaglyph") renderStereo(); else renderScene();
   vctx.putImageData(frame, 0, 0);
   drawWeapon();
@@ -2341,7 +2372,7 @@ const UPGRADES = {
 const WAVE_KINDS = ["v", "w", "s", "o", "t", "d", "n", "r", "l", "m", "x"];
 function startSurvival() {
   phoneFullscreen();
-  loadMap(FW_ARENA, LEVEL_LOOK[3], { hp: 100, armor: 50, weapons: [true, true, true], ammo: { sig: 20, cells: 80 }, cur: 1 });
+  loadMap(FW_ARENA, sectorLook(3), { hp: 100, armor: 50, weapons: [true, true, true], ammo: { sig: 20, cells: 80 }, cur: 1 });
   mode = "survival"; levelIndex = -1;
   survival = { wave: 0, score: 0, choices: [], best: survivalBest() };
   state = "play"; hideOverlay(); $("fw-card").classList.add("hidden");

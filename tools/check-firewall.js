@@ -109,6 +109,23 @@ FW_HISTORY.forEach((h, i) => {
 if (historyProblems.length) { bad++; console.log("FAIL history"); historyProblems.forEach(p => console.log(`      - ${p}`)); }
 else console.log(`ok   history  ${FW_HISTORY.length} entries, ${FW_HISTORY[0].year}\u2013${FW_HISTORY[FW_HISTORY.length - 1].year}`);
 
+// the design system: every monster kind has a family and a threat level
+const { FW_THEME } = require("../js/firewall-theme.js");
+const themeProblems = [];
+for (const k of KINDS) {
+  const t = FW_THEME.threats[k];
+  if (!t) { themeProblems.push(`${k}: no family or threat level`); continue; }
+  if (!FW_THEME.families[t.family]) themeProblems.push(`${k}: unknown family "${t.family}"`);
+  if (!FW_THEME.levels[t.level]) themeProblems.push(`${k}: threat level must be 1 to 4`);
+}
+for (const [id, f] of Object.entries(FW_THEME.families)) {
+  if (!FW_THEME.palette[f.color]) themeProblems.push(`family ${id}: colour "${f.color}" is not in the palette`);
+  if (!f.en || !f.zh) themeProblems.push(`family ${id}: needs English and Mandarin names`);
+}
+if (FW_THEME.sectors.length < FW_LEVELS.length + 1) themeProblems.push("every map and the arena need a sector identity");
+if (themeProblems.length) { bad++; console.log("FAIL theme"); themeProblems.forEach(p => console.log(`      - ${p}`)); }
+else console.log(`ok   theme    ${Object.keys(FW_THEME.families).length} families, ${Object.keys(FW_THEME.threats).length} threat types, ${FW_THEME.sectors.length} sectors`);
+
 // the phishing emails: both languages, and clues that explain the verdict
 const { FW_EMAILS } = require("../js/firewall-phishing.js");
 const mailProblems = [];
