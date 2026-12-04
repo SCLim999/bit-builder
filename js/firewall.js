@@ -1599,8 +1599,14 @@ function castRay(x, y, dx, dy) {
 
 /* kind colours the line in the threat log: info, good, warn, threat, or a
    threat family such as "spreading" */
+let liveRegion = null;                       // screen readers hear the threat log too
 function say(text, kind = "info") {
   messages.push({ text, kind, t: 4, at: stats ? stats.time : 0 });
+  if (!liveRegion && typeof document !== "undefined" && document.getElementById("fw-stage")) {
+    liveRegion = document.createElement("p"); liveRegion.className = "mh-sr"; liveRegion.setAttribute("aria-live", "polite");
+    document.getElementById("fw-stage").append(liveRegion);
+  }
+  if (liveRegion) liveRegion.textContent = text;
   if (messages.length > 4) messages.shift();
 }
 function flash(color, t) { screenFlash = { color, t }; }
@@ -2161,7 +2167,7 @@ function drawSprite(s, inv, dirX, dirY, planeX, planeY, fog) {
 }
 function drawWeapon() {
   const p = player, g = vctx, w = p.cur;
-  const bx = p.moving ? Math.cos(p.bob) * 5 : 0, by = p.moving ? Math.abs(Math.sin(p.bob)) * 5 : 0;
+  const bob = p.moving && !REDUCED_MOTION, bx = bob ? Math.cos(p.bob) * 5 : 0, by = bob ? Math.abs(Math.sin(p.bob)) * 5 : 0;
   const firing = p.fireT > 0, kick = firing ? 6 : 0;
   const cx = 160 + bx, base = H + by + kick;
   if (w === 0) {
@@ -2194,7 +2200,7 @@ function drawWeapon() {
 /* the neon weapons, held in dark gloves with a cyan seam */
 function drawWeaponNeon() {
   const p = player, g = vctx, w = p.cur, C = FW_THEME.palette;
-  const bx = p.moving ? Math.cos(p.bob) * 5 : 0, by = p.moving ? Math.abs(Math.sin(p.bob)) * 5 : 0;
+  const bob = p.moving && !REDUCED_MOTION, bx = bob ? Math.cos(p.bob) * 5 : 0, by = bob ? Math.abs(Math.sin(p.bob)) * 5 : 0;
   const firing = p.fireT > 0, kick = firing ? 6 : 0;
   const cx = 160 + bx, base = H + by + kick;
   const glove = (x, y, w2, h) => {
@@ -2408,6 +2414,7 @@ const halftone = (() => {
   return c;
 })();
 let comicPops = [];
+const REDUCED_MOTION = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function comicPop(words, x, y, color) {
   if (style !== "comic") return;
   const list = T(words);
@@ -3353,7 +3360,8 @@ function comicStrip(key, ch, col) {
     const cap = document.createElement("figcaption");
     const h = document.createElement("b"); h.textContent = heads[n];
     cap.append(h, line);
-    fig.append(comicPanel(n, key, ch, col), cap);
+    const art = comicPanel(n, key, ch, col); art.setAttribute("role", "img"); art.setAttribute("aria-label", `${heads[n]}: ${line}`);
+    fig.append(art, cap);
     strip.append(fig);
   });
   return strip;

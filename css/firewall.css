@@ -425,3 +425,13 @@ body.fw .ov-stats span { background: var(--mh-panel); border: 1px solid var(--mh
   body.fw .mh-intel { grid-template-columns: 1fr; }
   body.fw .mh-comic figcaption { font-size: 11px; }
 }
+
+/* ---- redesign phase 8: screen readers and reduced motion */
+body.fw .mh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  body.fw .fw-card { transition: none; }
+  body.fw .mh-comic figure:nth-child(2) { transform: none; }
+  body.fw .mh-drop, body.fw .overlay, body.fw .overlay-card { animation: none !important; transition: none !important; }
+}
+body.fw .fw-touch-buttons button { border-color: rgba(34, 229, 255, .45); }
+body.fw .fw-touch-buttons .fire { background: rgba(34, 229, 255, .28); border-color: var(--mh-cyan); box-shadow: 0 0 18px -4px var(--mh-cyan); }

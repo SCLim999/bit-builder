@@ -190,19 +190,27 @@ kind of monster has a real namesake in the timeline.
 ## Art styles
 
 The **Style** button (or **V** during play, or the chips on the title and pause
-screens) redraws the same game six ways:
+screens) redraws the same game seven ways:
 
 | Style | What changes |
 |---|---|
-| Classic pixel | the original chunky 320×200 pixels |
+| Neon (default) | the redesigned look in chunky 320×200 pixels: a neon security operations centre with a dashboard status bar |
+| Original 1993 | the first look: green circuit boards, grey racks, flat light and the classic red-number status bar |
 | LEGO-style bricks | the view rebuilt every frame from 80×50 little plastic bricks with studs, matched to a brick colour palette |
 | CGI motion | smooth filtering, motion blur that grows as you turn, a soft bloom, colour grading and a vignette |
 | PS2 era | soft bilinear output, coloured distance fog, 15-bit colour with ordered dithering, and interlaced scanlines |
 | Comic book | posterised flat colours, black ink outlines, a halftone print texture and *POW!* words on kills and hits |
 | 3D glasses (red/cyan) | real stereo 3D: the scene is drawn from two eyes and combined as an anaglyph for red-cyan glasses |
 
-The choice is remembered in the browser. All six run in the same budget on a
+The choice is remembered in the browser. All seven run in the same budget on a
 laptop (the LEGO style is the heaviest at about 8 ms a frame).
+
+The neon look (every style but Original 1993) gives each sector its own
+identity (mail relay, core switch, kernel core, SOC war room), colours every
+monster by threat family (◆ spreading, ■ deception, ● stealth, ▲ destructive,
+each with a threat level from 1 to 4), and adds a threat database with comic
+strips and highlighted red flags on the phishing verdict. Red is kept for
+threats and damage only.
 
 ## Phones and tablets (Android)
 
@@ -261,6 +269,7 @@ out of GM mode rather than stopping a determined programmer.
 | `js/firewall-theme.js` | Firewall 3D's design system: colours, threat families and levels, sector identities |
 | `fonts/` | Chakra Petch and IBM Plex for Firewall 3D (SIL Open Font License, licences included) |
 | `js/firewall-phishing.js` | the emails behind Firewall 3D's phishing terminals, in English and Mandarin |
+| `js/firewall-comics.js` | Firewall 3D's comic strip for each kind of malware, in English and Mandarin |
 | `js/firewall-history.js` | the malware timeline behind Firewall 3D's monster names, in English and Mandarin |
 | `tools/*.js` | Node scripts that check the maps (not shipped to the browser) |
 
