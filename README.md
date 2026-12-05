@@ -187,6 +187,24 @@ The maps are ASCII art in `js/firewall-levels.js` (legend at the top), and
 be collected in an order that opens the way to the terminal — and that every
 kind of monster has a real namesake in the timeline.
 
+## Difficulty
+
+Pick **Easy**, **Medium** or **Hard** (容易 / 中等 / 难) on the title screen or
+the pause screen; the choice is remembered. The maps stay the same; the
+monsters and supplies change:
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Damage you take | ×0.5 | ×1 | ×1.5 |
+| Monster health | ×0.7 | ×1 | ×1.3 |
+| Monster speed | ×0.85 | ×1 | ×1.15 |
+| Time between monster attacks | ×1.4 | ×1 | ×0.75 |
+| Health from supplies | ×1.5 | ×1 | ×0.7 |
+
+Changing it mid-level applies at once, to the monsters already there too.
+Endless mode keeps a separate best record for each difficulty, and the
+results screen shows which one you played.
+
 ## Art styles
 
 The **Style** button (or **V** during play, or the chips on the title and pause

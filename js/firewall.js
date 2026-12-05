@@ -61,6 +61,10 @@ const STR = {
     waveStart: "Wave {n}", waveClear: "Wave {n} cleared", chooseUpgrade: "Choose one upgrade before the next wave.",
     survivalOver: "Network overrun", survivalOverText: "You held out until wave {w} with {s} points. Best so far: wave {bw}, {bs} points.",
     hudWave: "WAVE", score: "Score", backToMenu: "Main menu",
+    difficulty: "Difficulty", diffNow: "Difficulty: {d}",
+    d_easy: "Easy|Monsters hit half as hard, have less health and move slower; supplies heal more.",
+    d_normal: "Medium|The game as designed.",
+    d_hard: "Hard|Monsters hit half again as hard, take more to remove, move and shoot faster; supplies heal less.",
     intelAll: "All", comicIn: "How it gets in", comicDo: "What it does", comicStop: "How to stop it",
     redFlags: "Red flags in this email", safeSigns: "Why this email is safe", threatLevel: "Threat level",
     up_firewall: "Firewall +75|Soaks up half of every hit.", up_patch: "Security update|+40 integrity.",
@@ -185,6 +189,10 @@ const STR = {
     waveStart: "第 {n} 波", waveClear: "第 {n} 波已清除", chooseUpgrade: "下一波来临前，选择一项升级。",
     survivalOver: "网络已被攻陷", survivalOverText: "你坚持到了第 {w} 波，得分 {s}。最佳纪录：第 {bw} 波，{bs} 分。",
     hudWave: "波次", score: "得分", backToMenu: "主菜单",
+    difficulty: "难度", diffNow: "难度：{d}",
+    d_easy: "容易|怪物伤害减半、血量更少、移动更慢；补给回复更多。",
+    d_normal: "中等|按原设计的难度进行游戏。",
+    d_hard: "难|怪物伤害增加一半、更难清除、移动和射击更快；补给回复更少。",
     intelAll: "全部", comicIn: "怎么进来", comicDo: "它做什么", comicStop: "怎么阻止",
     redFlags: "这封邮件里的危险信号", safeSigns: "这封邮件为什么安全", threatLevel: "威胁等级",
     up_firewall: "防火墙 +75|抵挡每次伤害的一半。", up_patch: "安全更新|完整性 +40。",
@@ -1528,9 +1536,43 @@ function pickSpecimen(def) {
 }
 function spawnEnemy(ch, x, y, child = false) {
   const def = ENEMY[ch];
-  const e = { ch, def, x, y, hp: def.hp, hist: pickSpecimen(def), awake: false, cd: rand(0.5, 1.5), t: 0, attackT: 0, pain: 0, flash: 0, dead: false, child, replicated: false, summonT: 6, disguised: ch === "t" };
+  const e = { ch, def, x, y, hp: def.hp * D().hp, hpScale: D().hp, hist: pickSpecimen(def), awake: false, cd: rand(0.5, 1.5), t: 0, attackT: 0, pain: 0, flash: 0, dead: false, child, replicated: false, summonT: 6, disguised: ch === "t" };
   enemies.push(e);
   return e;
+}
+
+/* ============================================================ difficulty */
+/* Easy, medium and hard scale the monsters and the supplies; the maps stay
+   the same. GM mode still ignores damage at every level. */
+const DIFFICULTY = {
+  easy:   { dmg: 0.5, hp: 0.7, speed: 0.85, cool: 1.4,  heal: 1.5 },
+  normal: { dmg: 1,   hp: 1,   speed: 1,    cool: 1,    heal: 1 },
+  hard:   { dmg: 1.5, hp: 1.3, speed: 1.15, cool: 0.75, heal: 0.7 }
+};
+let difficulty = load("firewall3d.difficulty", "normal");
+if (!DIFFICULTY[difficulty]) difficulty = "normal";
+const D = () => DIFFICULTY[difficulty];
+function setDifficulty(d) {
+  if (!DIFFICULTY[d] || d === difficulty) return;
+  const k = DIFFICULTY[d].hp / D().hp;
+  for (const e of enemies) if (!e.dead) { e.hp *= k; e.hpScale = (e.hpScale || 1) * k; }   // monsters already out there change too
+  difficulty = d; save("firewall3d.difficulty", d);
+  if (player && state !== "menu") say(T("diffNow", { d: T("d_" + d).split("|")[0] }), "warn");
+}
+function difficultyChips() {
+  const row = document.createElement("div"); row.className = "fw-style-chips mh-diff";
+  for (const d of Object.keys(DIFFICULTY)) {
+    const [name, desc] = T("d_" + d).split("|"), b = document.createElement("button");
+    b.className = "btn fw-chip" + (d === difficulty ? " on" : "");
+    b.textContent = name; b.title = desc;
+    b.setAttribute("aria-pressed", String(d === difficulty));
+    b.onclick = () => { setDifficulty(d); showOverlay(); };
+    row.append(b);
+  }
+  const note = document.createElement("p"); note.className = "muted mh-diff-note";
+  note.textContent = T("d_" + difficulty).split("|")[1];
+  const box = document.createElement("div"); box.append(row, note);
+  return box;
 }
 
 /* ================================================================== rules */
@@ -1706,8 +1748,8 @@ function updatePlayer(dt) {
 function take(it) {
   const p = player; let ok = true, snd = "pickup";
   switch (it.ch) {
-    case "h": ok = p.hp < 100; if (ok) p.hp = Math.min(100, p.hp + 15); break;
-    case "H": ok = p.hp < 100; if (ok) p.hp = Math.min(100, p.hp + 50); break;
+    case "h": ok = p.hp < 100; if (ok) p.hp = Math.min(100, p.hp + Math.round(15 * D().heal)); break;
+    case "H": ok = p.hp < 100; if (ok) p.hp = Math.min(100, p.hp + Math.round(50 * D().heal)); break;
     case "f": ok = p.armor < 200; if (ok) p.armor = Math.min(200, p.armor + 100); break;
     case "a": ok = p.ammo.sig < AMMO_MAX.sig; if (ok) p.ammo.sig = Math.min(AMMO_MAX.sig, p.ammo.sig + 8); break;
     case "c": ok = p.ammo.cells < AMMO_MAX.cells; if (ok) p.ammo.cells = Math.min(AMMO_MAX.cells, p.ammo.cells + 40); break;
@@ -1847,7 +1889,7 @@ function hurtPlayer(amount, src) {
     flash("rgba(250,204,21,.18)", 0.1);
     return;
   }
-  amount = Math.round(amount);
+  amount = Math.max(1, Math.round(amount * D().dmg));
   if (p.armor > 0) { const soak = Math.min(p.armor, Math.floor(amount / 2)); p.armor -= soak; amount -= soak; }
   p.hp -= amount; p.hurtT = 0.4;
   comicPop("comicHurt", rand(110, SW - 110), rand(70, VIEW_H - 120), "#ef4444");
@@ -1914,9 +1956,9 @@ function updateEnemies(dt) {
 
     // attack
     if (def.melee) {
-      if (d < def.range + 0.25 && e.cd <= 0) { e.cd = def.cool; e.attackT = 0.3; Sound.play("bite"); hurtPlayer(rand(...def.dmg), e); }
+      if (d < def.range + 0.25 && e.cd <= 0) { e.cd = def.cool * D().cool; e.attackT = 0.3; Sound.play("bite"); hurtPlayer(rand(...def.dmg), e); }
     } else if (los && d < def.range && e.cd <= 0) {
-      e.cd = def.cool * rand(0.7, 1.3); e.attackT = 0.35;
+      e.cd = def.cool * D().cool * rand(0.7, 1.3); e.attackT = 0.35;
       const base = Math.atan2(dy, dx), n = def.spread || 1;
       for (let i = 0; i < n; i++) {
         const a = base + (n > 1 ? (i - (n - 1) / 2) * 0.16 : rand(-0.06, 0.06));
@@ -1946,7 +1988,7 @@ function updateEnemies(dt) {
         }
       }
       const mdx = tx - e.x, mdy = ty - e.y, ml = Math.hypot(mdx, mdy) || 1;
-      const sp = def.speed * dt;
+      const sp = def.speed * D().speed * dt;
       move(e, mdx / ml * sp, mdy / ml * sp, def.radius * 0.8);
     }
 
@@ -2870,7 +2912,8 @@ function statsHtml() {
          (stats.phishTotal ? `<span>${T("phishStat")} <b>${stats.phishOk}/${stats.phishTotal}</b></span>` : "") +
          (stats.quizTotal ? `<span>${T("quizStat")} <b>${stats.quizOk}/${stats.quizTotal}</b></span>` : "") +
          (stats.patchTotal ? `<span>${T("patchStat")} <b>${stats.patched}/${stats.patchTotal}</b></span>` : "") +
-         `<span>${T("time")} <b>${fmtTime(stats.time)}</b></span>`;
+         `<span>${T("time")} <b>${fmtTime(stats.time)}</b></span>` +
+         `<span>${T("difficulty")} <b>${T("d_" + difficulty).split("|")[0]}</b></span>`;
 }
 /* three stars: finish; remove 75%; judge every email right and pass the quiz */
 function starChecks() {
@@ -2927,7 +2970,7 @@ function nextWave() {
   }
   if (w % 5 === 0) {                                  // a boss every fifth wave
     const spot = randomFloor(8);
-    if (spot) { const b = spawnEnemy("LWK"[(w / 5 - 1) % 3], spot[0], spot[1]); b.hpScale = 0.5 + w * 0.02; b.hp = b.def.hp * b.hpScale; b.awake = true; }
+    if (spot) { const b = spawnEnemy("LWK"[(w / 5 - 1) % 3], spot[0], spot[1]); b.hpScale = (0.5 + w * 0.02) * D().hp; b.hp = b.def.hp * b.hpScale; b.awake = true; }
   }
   for (let i = 0; i < 2; i++) {                       // a couple of supplies each wave
     const spot = randomFloor(3);
@@ -2948,7 +2991,8 @@ function pickUpgrade(k) {
   state = "play"; hideOverlay(); grabPointer();
   nextWave();
 }
-function survivalBest() { return load("firewall3d.survival", { wave: 0, score: 0 }); }
+const survivalKey = () => difficulty === "normal" ? "firewall3d.survival" : "firewall3d.survival." + difficulty;
+function survivalBest() { return load(survivalKey(), { wave: 0, score: 0 }); }
 
 /* ---- phishing terminals */
 function openMail(mx, my) {
@@ -3067,7 +3111,7 @@ function die() {
   if (mode === "survival" && !gm) {
     const best = survivalBest();
     survival.best = { wave: Math.max(best.wave, survival.wave), score: Math.max(best.score, survival.score) };
-    save("firewall3d.survival", survival.best);
+    save(survivalKey(), survival.best);
   }
   releasePointer();
   setTimeout(showOverlay, 700);
@@ -3151,6 +3195,7 @@ function showOverlay() {
     extra.append(card);
     b1.textContent = T("start"); b1.onclick = () => startLevel(i);
     b2.textContent = T("pickLevel"); b2.onclick = openLevels;
+    after.append(labelled(T("difficulty"), difficultyChips()));
     after.append(labelled(T("styleLabel"), styleChips()));
     const best = survivalBest();
     const sv = document.createElement("div"); sv.className = "fw-survival-pitch";
@@ -3196,6 +3241,7 @@ function showOverlay() {
     b1.hidden = true; b2.hidden = true;
     if (quiz.answered) answerQuiz(quiz.choice, buttons, true);   // redrawn after a language switch
   } else if (state === "paused") {
+    after.append(labelled(T("difficulty"), difficultyChips()));
     after.append(labelled(T("styleLabel"), styleChips()));
     title.textContent = T("paused");
     text.textContent = T(coarse.matches ? "pausedTouch" : "pausedText");
@@ -3677,5 +3723,5 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 // handy when poking at the game from the console or a test
-window.FW = { get state() { return state; }, get player() { return player; }, get enemies() { return enemies; }, get map() { return map; }, get style() { return style; }, identified, setStyle, startLevel, startSurvival, update, present };
+window.FW = { get state() { return state; }, get player() { return player; }, get enemies() { return enemies; }, get map() { return map; }, get style() { return style; }, get difficulty() { return difficulty; }, setDifficulty, identified, setStyle, startLevel, startSurvival, update, present };
 })();
